@@ -64,7 +64,10 @@
         const slicerBlob = state.slicer.image ? await imageToBlob(state.slicer.image) : null;
         const overlayBlob = state.overlay ? await imageToBlob(state.overlay) : null;
         const dumpPhotos = [];
-        for (const photo of state.dump.photos) dumpPhotos.push({ blob: await imageToBlob(photo.image), panX: photo.panX || 0, panY: photo.panY || 0, zoom: photo.zoom || 1 });
+        for (const photo of state.dump.photos) dumpPhotos.push({
+          blob: await imageToBlob(photo.image), panX: photo.panX || 0, panY: photo.panY || 0,
+          zoom: photo.zoom || 1, size: photo.size || 100, offsetX: photo.offsetX || 0, offsetY: photo.offsetY || 0
+        });
         if (revision !== saveRevision) return;
         await storeRequest("readwrite", (store) => store.put({
           id: DB_KEY,
@@ -119,7 +122,8 @@
       for (const photo of savedDump.photos || []) {
         state.dump.photos.push({
           image: await imageFromBlob(photo.blob), panX: photo.panX || 0,
-          panY: photo.panY || 0, zoom: photo.zoom || 1
+          panY: photo.panY || 0, zoom: photo.zoom || 1,
+          size: photo.size || 100, offsetX: photo.offsetX || 0, offsetY: photo.offsetY || 0
         });
       }
       const savedSlicer = saved.slicer || {};
@@ -525,16 +529,60 @@
 
   function coverDumpImage(ctx, photo, x, y, w, h) {
     if (!photo) return;
+    const size = (photo.size || 100) / 100;
+    const fw = w * size, fh = h * size;
+    const fx = x + (w - fw) / 2 + (photo.offsetX || 0) * w / 100;
+    const fy = y + (h - fh) / 2 + (photo.offsetY || 0) * h / 100;
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(x, y, w, h, state.dump.radius * 3) : ctx.rect(x, y, w, h);
+    ctx.roundRect ? ctx.roundRect(fx, fy, fw, fh, state.dump.radius * 3) : ctx.rect(fx, fy, fw, fh);
     ctx.clip();
     const image = photo.image, iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
-    const scale = Math.max(w / iw, h / ih) * (photo.zoom || 1);
+    const scale = Math.max(fw / iw, fh / ih) * (photo.zoom || 1);
     const dw = iw * scale, dh = ih * scale;
-    ctx.drawImage(image, x + (w - dw) / 2 + (photo.panX || 0) * dw,
-      y + (h - dh) / 2 + (photo.panY || 0) * dh, dw, dh);
+    ctx.drawImage(image, fx + (fw - dw) / 2 + (photo.panX || 0) * dw,
+      fy + (fh - dh) / 2 + (photo.panY || 0) * dh, dw, dh);
     ctx.restore();
+  }
+
+  function getDumpRects(w, h) {
+    const photos = state.dump.photos;
+    const gap = state.dump.gap * 4, margin = state.dump.margin * 4;
+    const rects = [];
+    if (!photos.length) return rects;
+
+    if (state.dump.layout === "grid") {
+      const cols = photos.length === 1 ? 1 : photos.length <= 4 ? 2 : 3;
+      const rows = Math.ceil(photos.length / cols);
+      const cw = (w - margin * 2 - gap * (cols - 1)) / cols;
+      const ch = (h - margin * 2 - gap * (rows - 1)) / rows;
+      photos.forEach((photo, i) => {
+        rects.push({ x: margin + (i % cols) * (cw + gap), y: margin + Math.floor(i / cols) * (ch + gap), w: cw, h: ch });
+      });
+    } else if (state.dump.layout === "editorial") {
+      rects.push({ x: margin, y: margin, w: w - margin * 2, h: h * .58 - margin });
+      const bottomY = h * .58 + gap * .25;
+      const cols = Math.max(1, photos.length - 1);
+      const cw = (w - margin * 2 - gap * (cols - 1)) / cols;
+      for (let i = 1; i < photos.length; i++) {
+        rects.push({ x: margin + (i - 1) * (cw + gap), y: bottomY, w: cw, h: h - bottomY - margin });
+      }
+    } else if (state.dump.layout === "scrapbook") {
+      photos.forEach((photo, i) => {
+        const pw = i === 0 ? w * .48 : w * .34;
+        const ph = h * .30;
+        const x = i === 0 ? margin : margin + ((i - 1) % 2) * (w * .46);
+        const y = i === 0 ? margin : margin + Math.floor((i - 1) / 2) * (h * .30);
+        rects.push({ x, y, w: pw, h: ph });
+      });
+    } else {
+      photos.forEach((photo, i) => {
+        const spread = Math.min(w * .22, i * (gap * 2));
+        rects.push({ x: margin + spread * .5, y: margin + spread * .5,
+          w: w - margin * 2 - spread, h: h - margin * 2 - spread });
+      });
+    }
+    return rects;
   }
 
   function drawDumpCanvas(canvas) {
@@ -547,30 +595,13 @@
       ctx.fillText("adicione suas fotos", w / 2, h / 2); return;
     }
 
-    if (state.dump.layout === "grid") {
-      const cols = photos.length === 1 ? 1 : photos.length <= 4 ? 2 : 3;
-      const rows = Math.ceil(photos.length / cols);
-      const cw = (w - margin * 2 - gap * (cols - 1)) / cols;
-      const ch = (h - margin * 2 - gap * (rows - 1)) / rows;
-      photos.forEach((photo, i) => {
-        const col = i % cols, row = Math.floor(i / cols);
-        coverDumpImage(ctx, photo, margin + col * (cw + gap), margin + row * (ch + gap), cw, ch);
-      });
-    } else if (state.dump.layout === "editorial") {
-      if (photos[0]) coverDumpImage(ctx, photos[0], margin, margin, w - margin * 2, h * .58 - margin);
-      const bottomY = h * .58 + gap * .25;
-      const cols = Math.max(1, photos.length - 1);
-      const cw = (w - margin * 2 - gap * (cols - 1)) / cols;
-      for (let i = 1; i < photos.length; i++) {
-        coverDumpImage(ctx, photos[i], margin + (i - 1) * (cw + gap), bottomY, cw, h - bottomY - margin);
-      }
-    } else if (state.dump.layout === "scrapbook") {
+    const rects = getDumpRects(w, h);
+    if (state.dump.layout === "scrapbook") {
       photos.forEach((photo, i) => {
         const angle = (i % 5 - 2) * .035;
-        const pw = i === 0 ? w * .48 : w * .34;
-        const ph = h * .30;
-        const x = i === 0 ? margin : margin + ((i - 1) % 2) * (w * .46);
-        const y = i === 0 ? margin : margin + Math.floor((i - 1) / 2) * (h * .30);
+        const rect = rects[i];
+        const pw = rect.w, ph = rect.h;
+        const x = rect.x, y = rect.y;
         ctx.save(); ctx.translate(x + pw / 2, y + ph / 2); ctx.rotate(angle);
         ctx.translate(-pw / 2, -ph / 2);
         ctx.fillStyle = "#ffffff"; ctx.fillRect(-10, -10, pw + 20, ph + 20);
@@ -578,17 +609,29 @@
         ctx.restore();
       });
     } else {
-      photos.forEach((photo, i) => {
-        const spread = Math.min(w * .22, i * (gap * 2));
-        const pw = w - margin * 2 - spread, ph = h - margin * 2 - spread;
-        const x = margin + spread * .5, y = margin + spread * .5;
-        coverDumpImage(ctx, photo, x, y, pw, ph);
-      });
+      rects.forEach((rect, i) => coverDumpImage(ctx, photos[i], rect.x, rect.y, rect.w, rect.h));
     }
   }
 
   function renderDump() {
     const host = $("#dump-photos"); host.innerHTML = "";
+    const photo = state.dump.photos[state.dump.selected];
+    const size = photo ? photo.size || 100 : 100;
+    const zoom = photo ? Math.round((photo.zoom || 1) * 100) : 100;
+    const offsetX = photo ? photo.offsetX || 0 : 0;
+    const offsetY = photo ? photo.offsetY || 0 : 0;
+    $("#dump-photo-size").value = String(size);
+    $("#dump-photo-zoom").value = String(zoom);
+    $("#dump-photo-x").value = String(offsetX);
+    $("#dump-photo-y").value = String(offsetY);
+    $("#dump-photo-size-value").textContent = `${size}%`;
+    $("#dump-photo-zoom-value").textContent = `${zoom}%`;
+    $("#dump-photo-x-value").textContent = `${offsetX}%`;
+    $("#dump-photo-y-value").textContent = `${offsetY}%`;
+    $("#dump-replace").disabled = !photo;
+    $("#dump-remove").disabled = !photo;
+    $("#dump-left").disabled = !photo || state.dump.selected === 0;
+    $("#dump-right").disabled = !photo || state.dump.selected === state.dump.photos.length - 1;
     state.dump.photos.forEach((photo, index) => {
       const preview = document.createElement("canvas");
       preview.width = 160; preview.height = 160;
@@ -617,6 +660,44 @@
     canvas.width = 1080; canvas.height = 1350;
     drawDumpCanvas(canvas);
   }
+
+  let dumpDrag = null;
+  $("#dump-canvas").addEventListener("pointerdown", (event) => {
+    if (!state.dump.photos.length) return;
+    const canvas = $("#dump-canvas"), rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * canvas.width / rect.width;
+    const y = (event.clientY - rect.top) * canvas.height / rect.height;
+    const frames = getDumpRects(canvas.width, canvas.height);
+    let hit = -1;
+    for (let i = frames.length - 1; i >= 0; i--) {
+      const frame = frames[i];
+      if (x >= frame.x && x <= frame.x + frame.w && y >= frame.y && y <= frame.y + frame.h) { hit = i; break; }
+    }
+    if (hit < 0) return;
+    state.dump.selected = hit;
+    dumpDrag = { x, y };
+    canvas.setPointerCapture(event.pointerId);
+    renderDump();
+  });
+  $("#dump-canvas").addEventListener("pointermove", (event) => {
+    if (!dumpDrag) return;
+    const canvas = $("#dump-canvas"), rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * canvas.width / rect.width;
+    const y = (event.clientY - rect.top) * canvas.height / rect.height;
+    const photo = state.dump.photos[state.dump.selected];
+    const frame = getDumpRects(canvas.width, canvas.height)[state.dump.selected];
+    if (!photo || !frame) return;
+    photo.offsetX = Math.max(-50, Math.min(50, (photo.offsetX || 0) + (x - dumpDrag.x) / frame.w * 100));
+    photo.offsetY = Math.max(-50, Math.min(50, (photo.offsetY || 0) + (y - dumpDrag.y) / frame.h * 100));
+    dumpDrag = { x, y };
+    drawDumpCanvas(canvas);
+  });
+  ["pointerup", "pointercancel"].forEach((name) => $("#dump-canvas").addEventListener(name, () => {
+    if (!dumpDrag) return;
+    dumpDrag = null;
+    renderDump();
+    scheduleSave();
+  }));
 
   function blobFromCanvas(canvas) {
     return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Não foi possível gerar o PNG.")), "image/png"));
@@ -750,7 +831,7 @@
     try {
       for (const file of files) {
         const image = await imageFromFile(file);
-        state.dump.photos.push({ image, panX: 0, panY: 0, zoom: 1 });
+        state.dump.photos.push({ image, panX: 0, panY: 0, zoom: 1, size: 100, offsetX: 0, offsetY: 0 });
       }
       state.dump.selected = state.dump.photos.length - 1;
       renderDump(); scheduleSave();
@@ -762,6 +843,58 @@
   $("#dump-gap").addEventListener("input", (event) => { state.dump.gap = Number(event.target.value); renderDump(); scheduleSave(); });
   $("#dump-margin").addEventListener("input", (event) => { state.dump.margin = Number(event.target.value); renderDump(); scheduleSave(); });
   $("#dump-radius").addEventListener("input", (event) => { state.dump.radius = Number(event.target.value); renderDump(); scheduleSave(); });
+  $("#dump-photo-size").addEventListener("input", (event) => {
+    const photo = state.dump.photos[state.dump.selected];
+    if (!photo) return;
+    photo.size = Number(event.target.value); renderDump(); scheduleSave();
+  });
+  $("#dump-photo-zoom").addEventListener("input", (event) => {
+    const photo = state.dump.photos[state.dump.selected];
+    if (!photo) return;
+    photo.zoom = Number(event.target.value) / 100; renderDump(); scheduleSave();
+  });
+  $("#dump-photo-x").addEventListener("input", (event) => {
+    const photo = state.dump.photos[state.dump.selected];
+    if (!photo) return;
+    photo.offsetX = Number(event.target.value); renderDump(); scheduleSave();
+  });
+  $("#dump-photo-y").addEventListener("input", (event) => {
+    const photo = state.dump.photos[state.dump.selected];
+    if (!photo) return;
+    photo.offsetY = Number(event.target.value); renderDump(); scheduleSave();
+  });
+  $("#dump-replace").addEventListener("click", () => {
+    if (state.dump.photos[state.dump.selected]) $("#dump-replace-input").click();
+  });
+  $("#dump-replace-input").addEventListener("change", async (event) => {
+    const file = event.target.files[0]; event.target.value = "";
+    if (!file || !state.dump.photos[state.dump.selected]) return;
+    try {
+      const image = await imageFromFile(file);
+      const old = state.dump.photos[state.dump.selected];
+      state.dump.photos[state.dump.selected] = { ...old, image, panX: 0, panY: 0, zoom: 1 };
+      renderDump(); scheduleSave();
+      setStatus("#dump-status", "Foto substituída sem alterar os ajustes.");
+    } catch (error) { setStatus("#dump-status", error.message); }
+  });
+  $("#dump-remove").addEventListener("click", () => {
+    if (!state.dump.photos[state.dump.selected]) return;
+    state.dump.photos.splice(state.dump.selected, 1);
+    state.dump.selected = Math.max(0, state.dump.selected - 1);
+    renderDump(); scheduleSave();
+  });
+  $("#dump-left").addEventListener("click", () => {
+    const index = state.dump.selected;
+    if (index <= 0) return;
+    [state.dump.photos[index - 1], state.dump.photos[index]] = [state.dump.photos[index], state.dump.photos[index - 1]];
+    state.dump.selected = index - 1; renderDump(); scheduleSave();
+  });
+  $("#dump-right").addEventListener("click", () => {
+    const index = state.dump.selected;
+    if (index >= state.dump.photos.length - 1) return;
+    [state.dump.photos[index], state.dump.photos[index + 1]] = [state.dump.photos[index + 1], state.dump.photos[index]];
+    state.dump.selected = index + 1; renderDump(); scheduleSave();
+  });
   $("#dump-export").addEventListener("click", async () => {
     try {
       if (!state.dump.photos.length) throw new Error("Adicione pelo menos uma foto.");

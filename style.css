@@ -789,6 +789,37 @@ input[type="range"] {
   gap: 6px;
 }
 
+.dump-photo-tools {
+  display: flex;
+  gap: 7px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+
+.dump-photo-settings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 12px;
+  font-size: 10px;
+}
+
+.dump-photo-settings label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.dump-photo-settings input {
+  grid-column: 1 / -1;
+}
+
+.dump-photo-settings span {
+  color: var(--pink);
+  font: 9px "DM Mono", monospace;
+}
+
 footer {
   border-top: var(--line);
   padding: 18px 5vw;

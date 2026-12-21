@@ -203,6 +203,19 @@
           </label>
         </div>
         <div id="dump-photos" class="dump-photos" aria-label="Fotos do dump"></div>
+        <div class="dump-photo-tools">
+          <button id="dump-replace" class="secondary-button" type="button">Substituir foto</button>
+          <button id="dump-remove" class="secondary-button" type="button">Remover foto</button>
+          <button id="dump-left" class="secondary-button" type="button" aria-label="Mover foto para a esquerda">←</button>
+          <button id="dump-right" class="secondary-button" type="button" aria-label="Mover foto para a direita">→</button>
+        </div>
+        <div class="dump-photo-settings">
+          <label>Tamanho <input id="dump-photo-size" type="range" min="60" max="140" step="1" value="100"><span id="dump-photo-size-value">100%</span></label>
+          <label>Zoom <input id="dump-photo-zoom" type="range" min="100" max="300" step="1" value="100"><span id="dump-photo-zoom-value">100%</span></label>
+          <label>Posição X <input id="dump-photo-x" type="range" min="-50" max="50" step="1" value="0"><span id="dump-photo-x-value">0%</span></label>
+          <label>Posição Y <input id="dump-photo-y" type="range" min="-50" max="50" step="1" value="0"><span id="dump-photo-y-value">0%</span></label>
+        </div>
+        <input id="dump-replace-input" type="file" accept="image/*" hidden>
         <div class="dump-canvas-shell"><canvas id="dump-canvas" aria-label="Prévia do montador de dumps"></canvas></div>
         <div class="dump-settings">
           <label>Espaçamento <input id="dump-gap" type="range" min="0" max="80" step="2" value="24"></label>
