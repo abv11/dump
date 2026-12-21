@@ -1,0 +1,659 @@
+(function () {
+  "use strict";
+  const $ = (selector) => document.querySelector(selector);
+  const templateById = Object.fromEntries(window.DumpTemplates.templates.map((item) => [item.id, item]));
+  const state = {
+    mode: "studio", template: "free", count: 3, ratio: "portrait", background: "#faf7f5",
+    headline: "meu pequeno caos", caption: "um ano em pedaços", font: "serif", shape: "star",
+    photos: {}, overlay: null, textLayers: [], selectedSlot: 0, feedGuides: false,
+    slicer: { image: null, zoom: 1, panX: 0, panY: 0, count: 3, ratio: "portrait" }
+  };
+  const studioCanvas = $("#studio-canvas"), slicerCanvas = $("#slicer-canvas");
+  let pendingSlot = 0, pointerDrag = null, pointers = new Map(), pinchDistance = 0;
+  let hydrating = true, saveTimer = 0, saveRevision = 0;
+  const BASE_W = 1000;
+  const baseHeight = () => state.ratio === "portrait" ? 1250 : 1000;
+  const DB_NAME = "dump-studio", DB_STORE = "projects", DB_KEY = "current";
+
+  function openDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error("Seu navegador não oferece armazenamento local para salvar o projeto.")); return; }
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore(DB_STORE, { keyPath: "id" });
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Não foi possível abrir o salvamento local."));
+    });
+  }
+  const database = openDatabase();
+  function storeRequest(mode, operation) {
+    return database.then((db) => new Promise((resolve, reject) => {
+      const transaction = db.transaction(DB_STORE, mode), store = transaction.objectStore(DB_STORE);
+      const request = operation(store);
+      transaction.oncomplete = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Falha ao acessar o projeto salvo."));
+      transaction.onabort = () => reject(transaction.error || new Error("O salvamento local foi interrompido."));
+    }));
+  }
+  function imageToBlob(image) {
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth || image.width; canvas.height = image.naturalHeight || image.height;
+    canvas.getContext("2d").drawImage(image, 0, 0);
+    return blobFromCanvas(canvas);
+  }
+  function imageFromBlob(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob), image = new Image();
+      image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+      image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Não foi possível restaurar uma imagem salva.")); };
+      image.src = url;
+    });
+  }
+  function scheduleSave() {
+    if (hydrating) return;
+    const revision = ++saveRevision;
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(async () => {
+      try {
+        setStatus("#autosave-status", "salvando neste dispositivo…");
+        const photos = [];
+        for (const [slot, placement] of Object.entries(state.photos)) {
+          photos.push([slot, { zoom: placement.zoom, panX: placement.panX, panY: placement.panY, blob: await imageToBlob(placement.image) }]);
+        }
+        const slicerBlob = state.slicer.image ? await imageToBlob(state.slicer.image) : null;
+        const overlayBlob = state.overlay ? await imageToBlob(state.overlay) : null;
+        if (revision !== saveRevision) return;
+        await storeRequest("readwrite", (store) => store.put({
+          id: DB_KEY,
+          project: {
+            mode: state.mode, template: state.template, count: state.count, ratio: state.ratio,
+            background: state.background, headline: state.headline, caption: state.caption,
+            font: state.font, shape: state.shape, selectedSlot: state.selectedSlot,
+            feedGuides: state.feedGuides, textLayers: state.textLayers,
+            photos, overlayBlob, slicer: {
+              blob: slicerBlob, zoom: state.slicer.zoom, panX: state.slicer.panX,
+              panY: state.slicer.panY, count: state.slicer.count, ratio: state.slicer.ratio
+            }
+          }
+        }));
+        if (revision === saveRevision) setStatus("#autosave-status", "salvo neste dispositivo ✓");
+      } catch (error) {
+        if (revision === saveRevision) setStatus("#autosave-status", `não foi possível salvar: ${error.message}`);
+      }
+    }, 500);
+  }
+  async function restoreProject() {
+    try {
+      const record = await storeRequest("readonly", (store) => store.get(DB_KEY));
+      if (!record || !record.project) return;
+      const saved = record.project;
+      Object.assign(state, {
+        mode: saved.mode || "studio", template: saved.template || "free",
+        count: saved.count || 3, ratio: saved.ratio || "portrait",
+        background: saved.background || "#faf7f5", headline: saved.headline || "meu pequeno caos",
+        caption: saved.caption || "um ano em pedaços", font: saved.font || "serif",
+        shape: saved.shape || "star", selectedSlot: saved.selectedSlot || 0,
+        feedGuides: Boolean(saved.feedGuides), textLayers: saved.textLayers || []
+      });
+      state.photos = {};
+      for (const [slot, placement] of saved.photos || []) {
+        state.photos[slot] = {
+          image: await imageFromBlob(placement.blob), zoom: placement.zoom,
+          panX: placement.panX, panY: placement.panY
+        };
+      }
+      state.overlay = saved.overlayBlob ? await imageFromBlob(saved.overlayBlob) : null;
+      const savedSlicer = saved.slicer || {};
+      state.slicer = {
+        image: savedSlicer.blob ? await imageFromBlob(savedSlicer.blob) : null,
+        zoom: savedSlicer.zoom || 1, panX: savedSlicer.panX || 0, panY: savedSlicer.panY || 0,
+        count: savedSlicer.count || 3, ratio: savedSlicer.ratio || "portrait"
+      };
+      setStatus("#autosave-status", "projeto anterior recuperado ✓");
+    } catch (error) {
+      setStatus("#autosave-status", `não foi possível recuperar: ${error.message}`);
+    }
+  }
+
+  function setStatus(selector, message) { $(selector).textContent = message; }
+  function imageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), image = new Image();
+      image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+      image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Não deu pra abrir essa imagem.")); };
+      image.src = url;
+    });
+  }
+
+  function roundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+  }
+  function pathShape(ctx, x, y, w, h, kind, append) {
+    if (!append) ctx.beginPath();
+    if (kind === "circle") { ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); return; }
+    if (kind === "heart") {
+      ctx.moveTo(x + w / 2, y + h * .92);
+      ctx.bezierCurveTo(x + w * .05, y + h * .58, x - w * .05, y + h * .25, x + w * .25, y + h * .14);
+      ctx.bezierCurveTo(x + w * .4, y + h * .08, x + w * .5, y + h * .22, x + w / 2, y + h * .25);
+      ctx.bezierCurveTo(x + w * .58, y + h * .02, x + w * .98, y + h * .08, x + w * .98, y + h * .38);
+      ctx.bezierCurveTo(x + w * .98, y + h * .62, x + w * .73, y + h * .83, x + w / 2, y + h * .92); return;
+    }
+    if (kind === "star") {
+      for (let i = 0; i < 10; i++) {
+        const angle = -Math.PI / 2 + i * Math.PI / 5, radius = i % 2 ? .23 : .48;
+        const px = x + w / 2 + Math.cos(angle) * w * radius, py = y + h / 2 + Math.sin(angle) * h * radius;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); return;
+    }
+    if (kind === "puzzle") {
+      const r = Math.min(w, h) * .18;
+      ctx.moveTo(x, y); ctx.lineTo(x + w * .32, y); ctx.bezierCurveTo(x + w * .28, y - r, x + w * .72, y - r, x + w * .68, y);
+      ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h * .32); ctx.bezierCurveTo(x + w + r, y + h * .28, x + w + r, y + h * .72, x + w, y + h * .68);
+      ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); return;
+    }
+    if (kind === "stamp") {
+      const teeth = 12, stepX = w / teeth, stepY = h / teeth, inset = Math.min(w, h) * .035;
+      for (let i = 0; i < teeth; i++) {
+        const xx = x + i * stepX;
+        if (!i) ctx.moveTo(xx, y + inset);
+        ctx.lineTo(xx + stepX * .5, y); ctx.lineTo(xx + stepX, y + inset);
+      }
+      for (let i = 0; i < teeth; i++) { const yy = y + i * stepY; ctx.lineTo(x + w - inset, yy + stepY * .5); ctx.lineTo(x + w, yy + stepY); }
+      for (let i = teeth; i > 0; i--) { const xx = x + i * stepX; ctx.lineTo(xx - stepX * .5, y + h); ctx.lineTo(xx - stepX, y + h - inset); }
+      for (let i = teeth; i > 0; i--) { const yy = y + i * stepY; ctx.lineTo(x + inset, yy - stepY * .5); ctx.lineTo(x, yy - stepY); }
+      ctx.closePath(); return;
+    }
+    roundedRect(ctx, x, y, w, h, kind === "rect" ? 0 : 8);
+  }
+
+  function drawStudio(ctx, width, height, exportMode) {
+    const unitScale = width / (BASE_W * state.count);
+    ctx.save(); ctx.scale(unitScale, unitScale);
+    const logicalH = height / unitScale;
+    function photoImage(slot, x, y, w, h, opts, sourceRect) {
+      opts = opts || {};
+      const placement = state.photos[slot];
+      if (!placement) {
+        if (opts.placeholder === false) return;
+        ctx.fillStyle = "#eadfda"; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = "#8c7c75"; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+        ctx.strokeRect(x + 8, y + 8, w - 16, h - 16); ctx.setLineDash([]);
+        ctx.fillStyle = "#665d59"; ctx.textAlign = "center";
+        ctx.font = "16px 'DM Mono', monospace"; ctx.fillText("sua foto", x + w / 2, y + h / 2);
+        return;
+      }
+      const image = placement.image, iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
+      ctx.filter = opts.filter || "none";
+      if (sourceRect) {
+        const sx = sourceRect.x * iw, sy = sourceRect.y * ih, sw = sourceRect.w * iw, sh = sourceRect.h * ih;
+        const scale = Math.max(w / sw, h / sh), dw = sw * scale, dh = sh * scale;
+        ctx.drawImage(image, sx, sy, sw, sh, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+        return;
+      }
+      const scale = Math.max(w / iw, h / ih) * (placement.zoom || 1), dw = iw * scale, dh = ih * scale;
+      ctx.drawImage(image, x + (w - dw) / 2 + (placement.panX || 0) * dw,
+        y + (h - dh) / 2 + (placement.panY || 0) * dh, dw, dh);
+    }
+    const api = {
+      width: BASE_W * state.count, height: logicalH, count: state.count, background: state.background,
+      headline: state.headline, caption: state.caption, shape: state.shape,
+      rect(x, y, w, h, fill, stroke, lineWidth) {
+        if (fill && fill !== "transparent") { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 2; ctx.strokeRect(x, y, w, h); }
+      },
+      line(x1, y1, x2, y2, color, lineWidth) {
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = color; ctx.lineWidth = lineWidth || 2; ctx.stroke();
+      },
+      circle(x, y, radius, fill, stroke, lineWidth) {
+        ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
+        if (fill && fill !== "transparent") { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 2; ctx.stroke(); }
+      },
+      shapePath(context, x, y, w, h, kind) { pathShape(context, x, y, w, h, kind); },
+      text(value, x, y, size, opts) {
+        opts = opts || {};
+        const selectedFont = value === state.headline || value === state.caption ? state.font : opts.font;
+        const fontFamily = selectedFont === "mono" ? '"DM Mono", monospace' : selectedFont === "script" ? '"Caveat", cursive' : selectedFont === "sans" ? '"DM Sans", sans-serif' : '"Playfair Display", serif';
+        ctx.save(); ctx.textAlign = opts.align || "left"; ctx.textBaseline = "alphabetic";
+        ctx.fillStyle = opts.fill || "#181818";
+        ctx.font = `${opts.italic || selectedFont === "script" ? "italic " : ""}${opts.weight || "normal"} ${size}px ${fontFamily}`;
+        ctx.fillText(String(value), x, y); ctx.restore();
+      },
+      photo(slot, x, y, w, h, opts) {
+        opts = opts || {};
+        ctx.save(); pathShape(ctx, x, y, w, h, opts.mask || "rect"); ctx.clip();
+        photoImage(slot, x, y, w, h, opts);
+        ctx.filter = "none";
+        ctx.restore();
+      },
+      fillWithHoles(x, y, w, h, holes, fill) {
+        ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h);
+        holes.forEach((hole) => pathShape(ctx, hole.x, hole.y, hole.w, hole.h, hole.shape, true));
+        ctx.clip("evenodd"); ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); ctx.restore();
+      },
+      photoFragment(slot, sx, sy, sw, sh, x, y, w, h, opts) {
+        opts = opts || {};
+        ctx.save(); pathShape(ctx, x, y, w, h, opts.mask || "rect"); ctx.clip();
+        photoImage(slot, x, y, w, h, opts, { x: sx, y: sy, w: sw, h: sh });
+        ctx.filter = "none"; ctx.restore();
+      },
+      photoFrameCrop(slot, frameWidth, frameHeight, targetAspect) {
+        const placement = state.photos[slot];
+        if (!placement) return { x: .2, y: .2, w: .6, h: .6 };
+        const iw = placement.image.naturalWidth || placement.image.width, ih = placement.image.naturalHeight || placement.image.height;
+        const scale = Math.max(frameWidth / iw, frameHeight / ih) * placement.zoom;
+        const dw = iw * scale, dh = ih * scale;
+        const dx = (frameWidth - dw) / 2 + placement.panX * dw;
+        const dy = (frameHeight - dh) / 2 + placement.panY * dh;
+        const x = Math.max(0, -dx / dw), y = Math.max(0, -dy / dh);
+        let w = Math.min(1, (frameWidth - dx) / dw) - x;
+        let h = Math.min(1, (frameHeight - dy) / dh) - y;
+        if (w * iw / (h * ih) > targetAspect) w = h * ih * targetAspect / iw;
+        else h = w * iw / (targetAspect * ih);
+        return { x: x + (Math.min(1, (frameWidth - dx) / dw) - x - w) / 2,
+          y: y + (Math.min(1, (frameHeight - dy) / dh) - y - h) / 2, w, h };
+      }
+    };
+    window.DumpTemplates.draw(ctx, state.template, api);
+    if (state.overlay) {
+      ctx.save(); ctx.globalAlpha = 1; ctx.drawImage(state.overlay, 0, 0, BASE_W * state.count, logicalH); ctx.restore();
+    }
+    state.textLayers.forEach((layer) => {
+      api.text(layer.text, layer.x * state.count, layer.y, layer.size, { font: layer.font, fill: layer.color });
+    });
+    if (state.feedGuides && !exportMode) {
+      ctx.save(); ctx.strokeStyle = "rgba(255,30,138,.42)"; ctx.lineWidth = 2; ctx.setLineDash([9, 8]);
+      const guideWidth = Math.min(BASE_W, logicalH * .75), guideHeight = Math.min(logicalH, BASE_W / .75);
+      for (let x = 0; x < BASE_W * state.count; x += BASE_W) {
+        ctx.strokeRect(x + (BASE_W - guideWidth) / 2, (logicalH - guideHeight) / 2, guideWidth, guideHeight);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+    scheduleSave();
+  }
+
+  function resizeStudioCanvas() {
+    const width = state.count * 800, height = state.ratio === "portrait" ? 1000 : 800;
+    studioCanvas.width = width; studioCanvas.height = height;
+    const slideWidth = state.count === 1 ? studioCanvas.parentElement.clientWidth : Math.min(260, Math.max(155, (window.innerWidth - 80) / 1.5));
+    studioCanvas.style.width = `${state.count * slideWidth}px`;
+    studioCanvas.style.height = `${slideWidth * (state.ratio === "portrait" ? 1.25 : 1)}px`;
+    drawStudio(studioCanvas.getContext("2d"), width, height, false);
+    $("#canvas-dimensions").textContent = `${state.count} lâminas · ${state.ratio === "portrait" ? "4:5" : "1:1"}`;
+  }
+
+  function sliceSlots() {
+    const ids = state.template === "stamps" ? 9 : state.template === "clock" ? 17 : state.template === "editorial" ? 6 : state.template === "polaroids" ? 6 : state.template === "free" ? state.count : state.template === "highlight" ? state.count : 1;
+    return Array.from({ length: ids }, (_, i) => i);
+  }
+
+  function renderPhotoSlots() {
+    const host = $("#photo-slots"); host.innerHTML = "";
+    sliceSlots().forEach((slot) => {
+      const button = document.createElement("button");
+      button.className = `slot-button${state.photos[slot] ? " has-image" : ""}`;
+      button.type = "button"; button.textContent = `${String(slot + 1).padStart(2, "0")} ${state.photos[slot] ? "✓" : "+"}`;
+      button.setAttribute("aria-label", `Adicionar foto ${slot + 1}`);
+      button.addEventListener("click", () => {
+        pendingSlot = slot; state.selectedSlot = slot;
+        const placement = state.photos[slot];
+        $("#zoom-slider").value = String(placement ? placement.zoom : 1);
+        $("#zoom-value").textContent = `${(placement ? placement.zoom : 1).toFixed(1)}×`;
+        $("#photo-input").click();
+      });
+      host.appendChild(button);
+    });
+  }
+
+  function renderTemplates() {
+    const host = $("#template-list"); host.innerHTML = "";
+    window.DumpTemplates.templates.forEach((item, index) => {
+      const button = document.createElement("button"); button.type = "button";
+      button.className = `template-choice${state.template === item.id ? " active" : ""}`;
+      button.dataset.template = item.id;
+      button.innerHTML = `<span class="template-swatch" aria-hidden="true"></span><span><strong>${String(index + 1).padStart(2, "0")} · ${item.name}</strong><small>${item.blurb}</small></span>`;
+      button.addEventListener("click", () => {
+        state.template = item.id; state.count = item.count;
+        state.ratio = "portrait";
+        $("#slide-count").value = String(item.count);
+        $("#aspect-ratio").value = "portrait";
+        $("#current-template-title").textContent = item.name;
+        state.headline = item.headline || "meu pequeno caos";
+        state.caption = item.caption || "um ano em pedaços";
+        $("#headline-input").value = state.headline;
+        $("#caption-input").value = state.caption;
+        state.selectedSlot = 0;
+        renderTemplates(); renderPhotoSlots(); resizeStudioCanvas();
+      });
+      host.appendChild(button);
+    });
+  }
+
+  function setStudioZoom(value) {
+    const placement = state.photos[state.selectedSlot];
+    if (placement) placement.zoom = Number(value);
+    $("#zoom-value").textContent = `${Number(value).toFixed(1)}×`; resizeStudioCanvas(); scheduleSave();
+  }
+
+  function setupTextLayers() {
+    const host = $("#text-layers"); host.innerHTML = "";
+    state.textLayers.forEach((layer, index) => {
+      const wrap = document.createElement("div"); wrap.className = "text-layer-item";
+      const input = document.createElement("input"); input.type = "text"; input.value = layer.text; input.maxLength = 70;
+      input.setAttribute("aria-label", `Texto livre ${index + 1}`);
+      input.addEventListener("input", () => { layer.text = input.value; resizeStudioCanvas(); });
+      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×"; remove.setAttribute("aria-label", "Remover texto");
+      remove.addEventListener("click", () => { state.textLayers.splice(index, 1); setupTextLayers(); resizeStudioCanvas(); });
+      wrap.append(input, remove); host.appendChild(wrap);
+    });
+  }
+
+  function canvasPoint(canvas, event) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: (event.clientX - rect.left) * canvas.width / rect.width,
+      y: (event.clientY - rect.top) * canvas.height / rect.height };
+  }
+  function updateStudioPan(dx, dy) {
+    const image = state.photos[state.selectedSlot]; if (!image) return;
+    const viewport = selectedViewport();
+    const scale = Math.max(viewport.width / image.image.width, viewport.height / image.image.height) * image.zoom;
+    const displayedWidth = image.image.width * scale, displayedHeight = image.image.height * scale;
+    const canvasScale = studioCanvas.width / (BASE_W * state.count);
+    dx /= canvasScale; dy /= canvasScale;
+    image.panX = Math.max(-.8, Math.min(.8, image.panX + dx / displayedWidth));
+    image.panY = Math.max(-.8, Math.min(.8, image.panY + dy / displayedHeight));
+    scheduleSave();
+  }
+  function studioSlotAt(point) {
+    const x = point.x / (studioCanvas.width / (BASE_W * state.count)), y = point.y / (studioCanvas.width / (BASE_W * state.count));
+    const h = baseHeight();
+    if (state.template === "free") return Math.max(0, Math.min(state.count - 1, Math.floor(x / BASE_W)));
+    if (state.template === "stamps") {
+      const cell = Math.min(290, (h - 210 - 56) / 3), top = 145;
+      const col = Math.floor(x / BASE_W), localX = x - col * BASE_W, row = Math.floor((y - top) / (cell + 28));
+      if (col >= 0 && col < 3 && row >= 0 && row < 3 && localX >= (BASE_W - cell) / 2 && localX <= (BASE_W + cell) / 2) return row * 3 + col;
+    }
+    if (state.template === "clock" && x < 1000) {
+      const slots = [[500, 140], [730, 275], [680, 550], [320, 550], [270, 275]];
+      return slots.reduce((nearest, [slotX, slotY], index) => {
+        const distance = Math.hypot(x - slotX, y - slotY);
+        return distance < nearest.distance ? { index, distance } : nearest;
+      }, { index: 0, distance: Infinity }).index;
+    }
+    if (state.template === "clock") return Math.max(5, Math.min(16, 5 + Math.floor((x - 1000) / (BASE_W * (state.count - 1) / 12))));
+    if (state.template === "stamps") {
+      const cell = 245, gapX = 55, gapY = 40, left = (BASE_W - cell * 3 - gapX * 2) / 2, top = 170;
+      const col = Math.floor((x - left) / (cell + gapX)), row = Math.floor((y - top) / (cell + gapY));
+      if (col >= 0 && col < 3 && row >= 0 && row < 3) return row * 3 + col;
+    }
+    if (state.template === "polaroids") return Math.max(0, Math.min(5, Math.floor(x / (BASE_W * state.count / 6))));
+    if (state.template === "editorial") return Math.max(0, Math.min(5, Math.floor(x / (BASE_W * state.count / 6))));
+    if (state.template === "cutouts" || state.template === "puzzle") return 0;
+    if (state.template === "highlight") return Math.max(0, Math.min(state.count - 1, Math.floor(x / BASE_W)));
+    return Math.max(0, Math.min(state.count - 1, Math.floor(x / BASE_W)));
+  }
+  function selectedViewport() {
+    if (state.template === "clock") return state.selectedSlot < 5 ? { width: 62, height: 62 } : { width: 150, height: 168 };
+    if (state.template === "cutouts") return { width: BASE_W * state.count, height: baseHeight() };
+    if (state.template === "polaroids") return { width: 305, height: 360 };
+    if (state.template === "puzzle") return { width: BASE_W * state.count, height: baseHeight() * .55 };
+    if (state.template === "stamps") return { width: 245, height: 245 };
+    if (state.template === "editorial") {
+      return state.selectedSlot === 1 || state.selectedSlot === 2 ? { width: 205, height: 285 } : { width: 395, height: 610 };
+    }
+    if (state.template === "highlight") return { width: BASE_W, height: baseHeight() * .54 };
+    if (state.template === "free") return { width: 884, height: baseHeight() - 116 };
+    return { width: BASE_W, height: baseHeight() };
+  }
+
+  studioCanvas.addEventListener("pointerdown", (event) => {
+    studioCanvas.setPointerCapture(event.pointerId);
+    const point = canvasPoint(studioCanvas, event);
+    if (!pointers.size) {
+      state.selectedSlot = studioSlotAt(point);
+      const selected = state.photos[state.selectedSlot];
+      $("#zoom-slider").value = String(selected ? selected.zoom : 1);
+      $("#zoom-value").textContent = `${(selected ? selected.zoom : 1).toFixed(1)}×`;
+    }
+    pointers.set(event.pointerId, point);
+    if (pointers.size === 2) {
+      const values = Array.from(pointers.values()); pinchDistance = Math.hypot(values[0].x - values[1].x, values[0].y - values[1].y); return;
+    }
+    pointerDrag = { x: point.x, y: point.y, startX: point.x, startY: point.y };
+  });
+  studioCanvas.addEventListener("pointermove", (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    const point = canvasPoint(studioCanvas, event), previous = pointers.get(event.pointerId);
+    pointers.set(event.pointerId, point);
+    if (pointers.size === 2) {
+      const values = Array.from(pointers.values()), distance = Math.hypot(values[0].x - values[1].x, values[0].y - values[1].y);
+      if (pinchDistance && state.photos[state.selectedSlot]) setStudioZoom(Math.max(1, Math.min(3, state.photos[state.selectedSlot].zoom * distance / pinchDistance)));
+      pinchDistance = distance; return;
+    }
+    if (!pointerDrag) return;
+    updateStudioPan(point.x - previous.x, point.y - previous.y);
+    pointerDrag = { x: point.x, y: point.y, startX: pointerDrag.startX, startY: pointerDrag.startY };
+    resizeStudioCanvas();
+  });
+  studioCanvas.addEventListener("pointerup", (event) => {
+    const point = canvasPoint(studioCanvas, event);
+    if (pointers.size === 1 && pointerDrag && Math.hypot(point.x - pointerDrag.startX, point.y - pointerDrag.startY) < 10) {
+      pendingSlot = studioSlotAt(point); state.selectedSlot = pendingSlot;
+      const selected = state.photos[pendingSlot];
+      $("#zoom-slider").value = String(selected ? selected.zoom : 1);
+      $("#zoom-value").textContent = `${(selected ? selected.zoom : 1).toFixed(1)}×`;
+      $("#photo-input").click();
+    }
+    pointers.delete(event.pointerId); if (!pointers.size) pointerDrag = null;
+  });
+  studioCanvas.addEventListener("pointercancel", (event) => { pointers.delete(event.pointerId); if (!pointers.size) pointerDrag = null; });
+  studioCanvas.addEventListener("wheel", (event) => {
+    if (!state.photos[state.selectedSlot]) return;
+    event.preventDefault(); setStudioZoom(Math.max(1, Math.min(3, state.photos[state.selectedSlot].zoom + (event.deltaY < 0 ? .08 : -.08))));
+  }, { passive: false });
+
+  function renderSlicer() {
+    const s = state.slicer, width = s.count * 800, height = s.ratio === "portrait" ? 1000 : 800;
+    slicerCanvas.width = width; slicerCanvas.height = height;
+    slicerCanvas.style.width = `${s.count * Math.min(300, Math.max(170, (window.innerWidth - 80) / 1.4))}px`;
+    slicerCanvas.style.height = `${Math.min(300, Math.max(170, (window.innerWidth - 80) / 1.4)) * (s.ratio === "portrait" ? 1.25 : 1)}px`;
+    const ctx = slicerCanvas.getContext("2d"); ctx.clearRect(0, 0, width, height);
+    if (s.image) {
+      const scale = Math.max(width / s.image.width, height / s.image.height) * s.zoom;
+      const dw = s.image.width * scale, dh = s.image.height * scale;
+      ctx.drawImage(s.image, (width - dw) / 2 + s.panX, (height - dh) / 2 + s.panY, dw, dh);
+      $("#slicer-empty").hidden = true;
+      ctx.save(); ctx.strokeStyle = "rgba(255,30,138,.9)"; ctx.lineWidth = 3; ctx.setLineDash([10, 9]);
+      for (let i = 1; i < s.count; i++) { ctx.beginPath(); ctx.moveTo(i * 800, 0); ctx.lineTo(i * 800, height); ctx.stroke(); }
+      ctx.restore();
+    } else { $("#slicer-empty").hidden = false; }
+    $("#slicer-info").textContent = `${s.count} lâminas · ${s.ratio === "portrait" ? "4:5" : "1:1"} · saída ${s.ratio === "portrait" ? "1080×1350" : "1080×1080"} px por lâmina`;
+    scheduleSave();
+  }
+  function slicerPoint(event) {
+    const rect = slicerCanvas.getBoundingClientRect();
+    return { x: (event.clientX - rect.left) * slicerCanvas.width / rect.width,
+      y: (event.clientY - rect.top) * slicerCanvas.height / rect.height };
+  }
+  slicerCanvas.addEventListener("pointerdown", (event) => {
+    if (!state.slicer.image) return;
+    slicerCanvas.setPointerCapture(event.pointerId); pointerDrag = slicerPoint(event);
+  });
+  slicerCanvas.addEventListener("pointermove", (event) => {
+    if (!pointerDrag || !state.slicer.image) return;
+    const point = slicerPoint(event);
+    state.slicer.panX += point.x - pointerDrag.x; state.slicer.panY += point.y - pointerDrag.y;
+    pointerDrag = point; renderSlicer();
+  });
+  ["pointerup", "pointercancel"].forEach((name) => slicerCanvas.addEventListener(name, () => { pointerDrag = null; }));
+
+  function blobFromCanvas(canvas) {
+    return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Não foi possível gerar o PNG.")), "image/png"));
+  }
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob), anchor = document.createElement("a");
+    anchor.href = url; anchor.download = filename; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+  }
+  async function renderExportCanvas(sliceIndex) {
+    const width = state.count * 1080, height = state.ratio === "portrait" ? 1350 : 1080;
+    const full = document.createElement("canvas"); full.width = width; full.height = height;
+    drawStudio(full.getContext("2d"), width, height, true);
+    if (sliceIndex === undefined) return full;
+    const panel = document.createElement("canvas"); panel.width = 1080; panel.height = height;
+    panel.getContext("2d").drawImage(full, sliceIndex * 1080, 0, 1080, height, 0, 0, 1080, height);
+    return panel;
+  }
+  async function saveStudioSlices(zipOnly) {
+    const status = "#export-status";
+    try {
+      setStatus(status, "preparando seus PNGs…");
+      const zip = window.JSZip ? new JSZip() : null;
+      for (let i = 0; i < state.count; i++) {
+        const canvas = await renderExportCanvas(i), blob = await blobFromCanvas(canvas);
+        const name = `dump-${String(i + 1).padStart(2, "0")}.png`;
+        if (zip) zip.file(name, blob);
+        if (!zipOnly) downloadBlob(blob, name);
+      }
+      if (zipOnly && !zip) throw new Error("O ZIP precisa de internet pra carregar a ferramenta. Tente de novo ou salve as lâminas individualmente.");
+      if (zipOnly && zip) downloadBlob(await zip.generateAsync({ type: "blob" }), "dump-carrossel.zip");
+      setStatus(status, zipOnly ? "zip pronto — seus arquivos estão na pasta de downloads." : "lâminas exportadas em PNG, na resolução máxima.");
+    } catch (error) { setStatus(status, error.message); }
+  }
+  async function saveSlicer() {
+    try {
+      if (!state.slicer.image) throw new Error("Escolha uma imagem antes de salvar.");
+      setStatus("#slicer-status", "preparando seus PNGs…");
+      const zip = window.JSZip ? new JSZip() : null, height = state.slicer.ratio === "portrait" ? 1350 : 1080;
+      const full = document.createElement("canvas"); full.width = state.slicer.count * 1080; full.height = height;
+      const ctx = full.getContext("2d"), s = state.slicer;
+      const scale = Math.max(full.width / s.image.width, height / s.image.height) * s.zoom;
+      const dw = s.image.width * scale, dh = s.image.height * scale;
+      ctx.drawImage(s.image, (full.width - dw) / 2 + s.panX * (1080 / 800), (height - dh) / 2 + s.panY * (1080 / 800), dw, dh);
+      for (let i = 0; i < s.count; i++) {
+        const panel = document.createElement("canvas"); panel.width = 1080; panel.height = height;
+        panel.getContext("2d").drawImage(full, i * 1080, 0, 1080, height, 0, 0, 1080, height);
+        const blob = await blobFromCanvas(panel), name = `dump-${String(i + 1).padStart(2, "0")}.png`;
+        if (zip) zip.file(name, blob); downloadBlob(blob, name);
+      }
+      if (zip) downloadBlob(await zip.generateAsync({ type: "blob" }), "dump-fatiado.zip");
+      setStatus("#slicer-status", "lâminas PNG prontas — e o ZIP também, se a conexão estiver ativa.");
+    } catch (error) { setStatus("#slicer-status", error.message); }
+  }
+
+  document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => {
+    state.mode = tab.dataset.mode;
+    document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item === tab));
+    $("#studio-panel").hidden = state.mode !== "studio"; $("#slicer-panel").hidden = state.mode !== "slicer";
+    if (state.mode === "slicer") renderSlicer();
+    scheduleSave();
+  }));
+  $("#slide-count").addEventListener("change", (event) => { state.count = Number(event.target.value); renderPhotoSlots(); resizeStudioCanvas(); });
+  $("#aspect-ratio").addEventListener("change", (event) => { state.ratio = event.target.value; resizeStudioCanvas(); });
+  $("#background-color").addEventListener("input", (event) => { state.background = event.target.value; resizeStudioCanvas(); });
+  $("#shape-select").addEventListener("change", (event) => { state.shape = event.target.value; resizeStudioCanvas(); });
+  $("#feed-guides").addEventListener("change", (event) => { state.feedGuides = event.target.checked; resizeStudioCanvas(); });
+  $("#headline-input").addEventListener("input", (event) => { state.headline = event.target.value; resizeStudioCanvas(); });
+  $("#caption-input").addEventListener("input", (event) => { state.caption = event.target.value; resizeStudioCanvas(); });
+  $("#font-select").addEventListener("change", (event) => { state.font = event.target.value; resizeStudioCanvas(); });
+  $("#zoom-slider").addEventListener("input", (event) => setStudioZoom(event.target.value));
+  document.querySelectorAll(".nudge-button").forEach((button) => button.addEventListener("click", () => {
+    const placement = state.photos[state.selectedSlot];
+    if (!placement) { setStatus("#export-status", "Escolha uma foto antes de ajustar a posição."); return; }
+    const [dx, dy] = button.dataset.nudge.split(",").map(Number);
+    const viewport = selectedViewport();
+    const scale = Math.max(viewport.width / placement.image.width, viewport.height / placement.image.height) * placement.zoom;
+    const exportStep = 2 * BASE_W / 1080;
+    placement.panX = Math.max(-.8, Math.min(.8, placement.panX + dx * exportStep / (placement.image.width * scale)));
+    placement.panY = Math.max(-.8, Math.min(.8, placement.panY + dy * exportStep / (placement.image.height * scale)));
+    resizeStudioCanvas();
+  }));
+  $("#add-text").addEventListener("click", () => {
+    state.textLayers.push({ text: "seu texto aqui", x: 80, y: baseHeight() * .7, size: 38, font: state.font, color: "#181818" });
+    setupTextLayers(); resizeStudioCanvas();
+  });
+  $("#photo-input").addEventListener("change", async (event) => {
+    const file = event.target.files[0]; event.target.value = ""; if (!file) return;
+    try {
+      const image = await imageFromFile(file);
+      state.photos[pendingSlot] = { image, zoom: 1, panX: 0, panY: 0 };
+      state.selectedSlot = pendingSlot; $("#zoom-slider").value = "1"; setStudioZoom(1);
+      renderPhotoSlots();
+    } catch (error) { setStatus("#export-status", error.message); }
+  });
+  $("#overlay-input").addEventListener("change", async (event) => {
+    const file = event.target.files[0]; event.target.value = ""; if (!file) return;
+    try { state.overlay = await imageFromFile(file); $("#overlay-status").textContent = file.name; resizeStudioCanvas(); }
+    catch (error) { $("#overlay-status").textContent = error.message; }
+  });
+  $("#save-slices").addEventListener("click", () => saveStudioSlices(false));
+  $("#save-zip").addEventListener("click", () => saveStudioSlices(true));
+  $("#save-whole").addEventListener("click", async () => {
+    try { setStatus("#export-status", "montando o panorama…"); downloadBlob(await blobFromCanvas(await renderExportCanvas()), "dump-inteiro.png"); setStatus("#export-status", "panorama exportado em PNG."); }
+    catch (error) { setStatus("#export-status", error.message); }
+  });
+
+  $("#slicer-input").addEventListener("change", async (event) => {
+    const file = event.target.files[0]; event.target.value = ""; if (!file) return;
+    try { state.slicer.image = await imageFromFile(file); state.slicer.panX = 0; state.slicer.panY = 0; state.slicer.zoom = 1; $("#slicer-zoom").value = "1"; renderSlicer(); }
+    catch (error) { setStatus("#slicer-status", error.message); }
+  });
+  $("#slicer-count").addEventListener("change", (event) => { state.slicer.count = Number(event.target.value); renderSlicer(); });
+  $("#slicer-ratio").addEventListener("change", (event) => { state.slicer.ratio = event.target.value; renderSlicer(); });
+  $("#slicer-zoom").addEventListener("input", (event) => { state.slicer.zoom = Number(event.target.value); renderSlicer(); });
+  $("#slicer-save").addEventListener("click", saveSlicer);
+
+  $("#clear-project").addEventListener("click", async () => {
+    if (!window.confirm("Limpar o projeto salvo neste dispositivo?")) return;
+    try {
+      await storeRequest("readwrite", (store) => store.delete(DB_KEY));
+      Object.assign(state, {
+        mode: "studio", template: "free", count: 3, ratio: "portrait", background: "#faf7f5",
+        headline: "meu pequeno caos", caption: "um ano em pedaços", font: "serif",
+        shape: "star", photos: {}, overlay: null, textLayers: [], selectedSlot: 0, feedGuides: false,
+        slicer: { image: null, zoom: 1, panX: 0, panY: 0, count: 3, ratio: "portrait" }
+      });
+      $("#slide-count").value = "3"; $("#aspect-ratio").value = "portrait";
+      $("#background-color").value = "#faf7f5"; $("#shape-select").value = "star";
+      $("#feed-guides").checked = false; $("#headline-input").value = state.headline;
+      $("#caption-input").value = state.caption; $("#font-select").value = "serif";
+      $("#slicer-count").value = "3"; $("#slicer-ratio").value = "portrait"; $("#slicer-zoom").value = "1";
+      $("#zoom-slider").value = "1"; $("#zoom-value").textContent = "1.0×";
+      $("#overlay-status").textContent = "nenhum overlay por enquanto";
+      $("#current-template-title").textContent = "Livre";
+      document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item.dataset.mode === "studio"));
+      $("#studio-panel").hidden = false; $("#slicer-panel").hidden = true;
+      renderTemplates(); renderPhotoSlots(); setupTextLayers(); resizeStudioCanvas(); renderSlicer();
+      setStatus("#autosave-status", "projeto limpo neste dispositivo.");
+    } catch (error) {
+      setStatus("#autosave-status", `não foi possível limpar: ${error.message}`);
+    }
+  });
+
+  window.addEventListener("resize", () => { resizeStudioCanvas(); renderSlicer(); });
+  async function initialize() {
+    await restoreProject();
+    hydrating = false;
+    $("#slide-count").value = String(state.count);
+    $("#aspect-ratio").value = state.ratio;
+    $("#background-color").value = state.background;
+    $("#shape-select").value = state.shape;
+    $("#feed-guides").checked = state.feedGuides;
+    $("#headline-input").value = state.headline;
+    $("#caption-input").value = state.caption;
+    $("#font-select").value = state.font;
+    $("#slicer-count").value = String(state.slicer.count);
+    $("#slicer-ratio").value = state.slicer.ratio;
+    $("#slicer-zoom").value = String(state.slicer.zoom);
+    $("#zoom-slider").value = String((state.photos[state.selectedSlot] || {}).zoom || 1);
+    $("#current-template-title").textContent = templateById[state.template].name;
+    $("#overlay-status").textContent = state.overlay ? "overlay restaurado ✓" : "nenhum overlay por enquanto";
+    document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item.dataset.mode === state.mode));
+    $("#studio-panel").hidden = state.mode !== "studio";
+    $("#slicer-panel").hidden = state.mode !== "slicer";
+    renderTemplates(); renderPhotoSlots(); setupTextLayers(); resizeStudioCanvas(); renderSlicer();
+  }
+  initialize();
+})();
