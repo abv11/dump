@@ -2,14 +2,14 @@
   "use strict";
 
   const templates = [
-    { id: "clock", name: "Relógio & linha do tempo", blurb: "um ano em volta do sol", count: 3, headline: "O fim de 2026", caption: "O fim de 2026" },
-    { id: "cutouts", name: "Recortes coloridos", blurb: "cor + formas vazadas", count: 1 },
-    { id: "polaroids", name: "Polaroids coloridas", blurb: "memórias fora da moldura", count: 3 },
-    { id: "puzzle", name: "Quebra-cabeça", blurb: "uma imagem, várias peças", count: 1 },
-    { id: "stamps", name: "Grade de selos (3×3)", blurb: "nove janelinhas", count: 1, headline: "photo stamp log" },
-    { id: "editorial", name: "Editorial numerado", blurb: "recortes em movimento", count: 3 },
-    { id: "highlight", name: "Selo destacado", blurb: "preto e branco + cor", count: 3 },
-    { id: "free", name: "Livre", blurb: "a sua tela em branco", count: 3 }
+    { id: "clock", name: "Relógio & linha do tempo", blurb: "um ano em volta do sol", count: 3, category: "journal", proportion: "portrait", headline: "O fim de 2026", caption: "O fim de 2026" },
+    { id: "cutouts", name: "Recortes coloridos", blurb: "cor + formas vazadas", count: 1, category: "collage", proportion: "portrait" },
+    { id: "polaroids", name: "Polaroids coloridas", blurb: "memórias fora da moldura", count: 3, category: "polaroid", proportion: "portrait" },
+    { id: "puzzle", name: "Quebra-cabeça", blurb: "uma imagem, várias peças", count: 1, category: "experimental", proportion: "portrait" },
+    { id: "stamps", name: "Grade de selos (3×3)", blurb: "nove janelinhas", count: 1, category: "collage", proportion: "portrait", headline: "photo stamp log" },
+    { id: "editorial", name: "Editorial numerado", blurb: "recortes em movimento", count: 3, category: "editorial", proportion: "portrait" },
+    { id: "highlight", name: "Selo destacado", blurb: "preto e branco + cor", count: 3, category: "fashion", proportion: "portrait" },
+    { id: "free", name: "Livre", blurb: "a sua tela em branco", count: 3, category: "minimal", proportion: "portrait" }
   ];
 
   function drawStampPath(ctx, x, y, w, h, teethX, teethY) {
@@ -187,6 +187,8 @@
 
     if (templateId === "cutouts") {
       api.photo(0, 0, 0, 1080, 1350, { mask: "rect" });
+      ctx.save();
+      ctx.globalAlpha = api.decorOpacity ?? 1;
       const pastel = api.background || "#E2D4F0";
       const maskCanvas = document.createElement("canvas");
       maskCanvas.width = 1080; maskCanvas.height = 608;
@@ -195,7 +197,7 @@
       maskCtx.globalCompositeOperation = "destination-out";
       const points = [[230,120],[460,145],[630,95],[745,130],[845,110],[225,225],[265,255],[670,215],[515,345],[555,375],[775,355],[795,425],[380,560],[610,585]];
       points.forEach((point, i) => {
-        const size = [45, 95][i % 2] + (i % 3) * 3;
+        const size = ([45, 95][i % 2] + (i % 3) * 3) * (api.decorScale ?? 1);
         if (api.shape === "heart") drawHeartPath(maskCtx, point[0], point[1], size);
         else if (api.shape === "stamp") drawStampPath(maskCtx, point[0] - size / 2, point[1] - size / 2, size, size, 11, 8);
         else drawStarPath(maskCtx, point[0], point[1], size);
@@ -206,12 +208,13 @@
       [[490,665],[355,760],[395,815],[210,865],[635,845],[535,925],[780,790]].forEach((point, i) => {
         ctx.fillStyle = pastel;
         ctx.save();
-        if (api.shape === "heart") drawHeartPath(ctx, point[0], point[1], i % 2 ? 78 : 92);
-        else if (api.shape === "stamp") drawStampPath(ctx, point[0] - 48, point[1] - 48, 96, 96, 11, 8);
-        else drawStarPath(ctx, point[0], point[1], i % 2 ? 55 : 68);
+        if (api.shape === "heart") drawHeartPath(ctx, point[0], point[1], (i % 2 ? 78 : 92) * (api.decorScale ?? 1));
+        else if (api.shape === "stamp") drawStampPath(ctx, point[0] - 48 * (api.decorScale ?? 1), point[1] - 48 * (api.decorScale ?? 1), 96 * (api.decorScale ?? 1), 96 * (api.decorScale ?? 1), 11, 8);
+        else drawStarPath(ctx, point[0], point[1], (i % 2 ? 55 : 68) * (api.decorScale ?? 1));
         ctx.fill();
         ctx.restore();
       });
+      ctx.restore();
       return;
     }
 

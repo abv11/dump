@@ -6,6 +6,8 @@
     mode: "studio", template: "free", count: 3, ratio: "portrait", background: "#faf7f5",
     headline: "meu pequeno caos", caption: "um ano em pedaços", font: "serif", shape: "star",
     photos: {}, overlay: null, textLayers: [], selectedSlot: 0, feedGuides: false,
+    projectVersion: 2, decorOpacity: 100, decorScale: 100,
+    dump: { photos: [], layout: "grid", background: "#faf7f5", gap: 24, margin: 56, radius: 12, selected: 0 },
     slicer: { image: null, zoom: 1, panX: 0, panY: 0, count: 3, ratio: "portrait" }
   };
   const studioCanvas = $("#studio-canvas"), slicerCanvas = $("#slicer-canvas");
@@ -61,14 +63,20 @@
         }
         const slicerBlob = state.slicer.image ? await imageToBlob(state.slicer.image) : null;
         const overlayBlob = state.overlay ? await imageToBlob(state.overlay) : null;
+        const dumpPhotos = [];
+        for (const photo of state.dump.photos) dumpPhotos.push({ blob: await imageToBlob(photo.image), panX: photo.panX || 0, panY: photo.panY || 0, zoom: photo.zoom || 1 });
         if (revision !== saveRevision) return;
         await storeRequest("readwrite", (store) => store.put({
           id: DB_KEY,
           project: {
+            projectVersion: 2,
             mode: state.mode, template: state.template, count: state.count, ratio: state.ratio,
             background: state.background, headline: state.headline, caption: state.caption,
             font: state.font, shape: state.shape, selectedSlot: state.selectedSlot,
             feedGuides: state.feedGuides, textLayers: state.textLayers,
+            decorOpacity: state.decorOpacity, decorScale: state.decorScale,
+            dump: { layout: state.dump.layout, background: state.dump.background, gap: state.dump.gap,
+              margin: state.dump.margin, radius: state.dump.radius, photos: dumpPhotos },
             photos, overlayBlob, slicer: {
               blob: slicerBlob, zoom: state.slicer.zoom, panX: state.slicer.panX,
               panY: state.slicer.panY, count: state.slicer.count, ratio: state.slicer.ratio
@@ -92,7 +100,8 @@
         background: saved.background || "#faf7f5", headline: saved.headline || "meu pequeno caos",
         caption: saved.caption || "um ano em pedaços", font: saved.font || "serif",
         shape: saved.shape || "star", selectedSlot: saved.selectedSlot || 0,
-        feedGuides: Boolean(saved.feedGuides), textLayers: saved.textLayers || []
+        feedGuides: Boolean(saved.feedGuides), textLayers: saved.textLayers || [],
+        decorOpacity: saved.decorOpacity ?? 100, decorScale: saved.decorScale ?? 100
       });
       state.photos = {};
       for (const [slot, placement] of saved.photos || []) {
@@ -102,6 +111,17 @@
         };
       }
       state.overlay = saved.overlayBlob ? await imageFromBlob(saved.overlayBlob) : null;
+      const savedDump = saved.dump || {};
+      state.dump = {
+        photos: [], layout: savedDump.layout || "grid", background: savedDump.background || "#faf7f5",
+        gap: savedDump.gap ?? 24, margin: savedDump.margin ?? 56, radius: savedDump.radius ?? 12, selected: 0
+      };
+      for (const photo of savedDump.photos || []) {
+        state.dump.photos.push({
+          image: await imageFromBlob(photo.blob), panX: photo.panX || 0,
+          panY: photo.panY || 0, zoom: photo.zoom || 1
+        });
+      }
       const savedSlicer = saved.slicer || {};
       state.slicer = {
         image: savedSlicer.blob ? await imageFromBlob(savedSlicer.blob) : null,
@@ -198,6 +218,7 @@
     const api = {
       width: BASE_W * state.count, height: logicalH, count: state.count, background: state.background,
       headline: state.headline, caption: state.caption, shape: state.shape,
+      decorOpacity: state.decorOpacity / 100, decorScale: state.decorScale / 100,
       rect(x, y, w, h, fill, stroke, lineWidth) {
         if (fill && fill !== "transparent") { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
         if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 2; ctx.strokeRect(x, y, w, h); }
@@ -260,7 +281,14 @@
       ctx.save(); ctx.globalAlpha = 1; ctx.drawImage(state.overlay, 0, 0, BASE_W * state.count, logicalH); ctx.restore();
     }
     state.textLayers.forEach((layer) => {
-      api.text(layer.text, layer.x * state.count, layer.y, layer.size, { font: layer.font, fill: layer.color });
+      if (layer.visible === false) return;
+      ctx.save();
+      ctx.globalAlpha = (layer.opacity ?? 100) / 100;
+      const x = layer.x * state.count, y = layer.y;
+      ctx.translate(x, y);
+      ctx.rotate(((layer.rotation || 0) * Math.PI) / 180);
+      api.text(layer.text, 0, 0, layer.size, { font: layer.font, fill: layer.color });
+      ctx.restore();
     });
     if (state.feedGuides && !exportMode) {
       ctx.save(); ctx.strokeStyle = "rgba(255,30,138,.42)"; ctx.lineWidth = 2; ctx.setLineDash([9, 8]);
@@ -344,9 +372,15 @@
       const input = document.createElement("input"); input.type = "text"; input.value = layer.text; input.maxLength = 70;
       input.setAttribute("aria-label", `Texto livre ${index + 1}`);
       input.addEventListener("input", () => { layer.text = input.value; resizeStudioCanvas(); });
-      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×"; remove.setAttribute("aria-label", "Remover texto");
+      const actions = document.createElement("div");
+      const visible = document.createElement("button"); visible.type = "button";
+      visible.textContent = layer.visible === false ? "○" : "●"; visible.title = "Mostrar ou ocultar";
+      visible.addEventListener("click", () => { layer.visible = layer.visible === false; setupTextLayers(); resizeStudioCanvas(); });
+      const duplicate = document.createElement("button"); duplicate.type = "button"; duplicate.textContent = "⧉"; duplicate.title = "Duplicar texto";
+      duplicate.addEventListener("click", () => { state.textLayers.splice(index + 1, 0, { ...layer, x: (layer.x || 80) + 20, y: (layer.y || 100) + 20 }); setupTextLayers(); resizeStudioCanvas(); });
+      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×"; remove.title = "Remover texto";
       remove.addEventListener("click", () => { state.textLayers.splice(index, 1); setupTextLayers(); resizeStudioCanvas(); });
-      wrap.append(input, remove); host.appendChild(wrap);
+      actions.append(visible, duplicate, remove); wrap.append(input, actions); host.appendChild(wrap);
     });
   }
 
@@ -489,6 +523,101 @@
   });
   ["pointerup", "pointercancel"].forEach((name) => slicerCanvas.addEventListener(name, () => { pointerDrag = null; }));
 
+  function coverDumpImage(ctx, photo, x, y, w, h) {
+    if (!photo) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, y, w, h, state.dump.radius * 3) : ctx.rect(x, y, w, h);
+    ctx.clip();
+    const image = photo.image, iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
+    const scale = Math.max(w / iw, h / ih) * (photo.zoom || 1);
+    const dw = iw * scale, dh = ih * scale;
+    ctx.drawImage(image, x + (w - dw) / 2 + (photo.panX || 0) * dw,
+      y + (h - dh) / 2 + (photo.panY || 0) * dh, dw, dh);
+    ctx.restore();
+  }
+
+  function drawDumpCanvas(canvas) {
+    const ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+    ctx.fillStyle = state.dump.background; ctx.fillRect(0, 0, w, h);
+    const gap = state.dump.gap * 4, margin = state.dump.margin * 4;
+    const photos = state.dump.photos;
+    if (!photos.length) {
+      ctx.fillStyle = "#827a77"; ctx.textAlign = "center"; ctx.font = "28px 'DM Mono', monospace";
+      ctx.fillText("adicione suas fotos", w / 2, h / 2); return;
+    }
+
+    if (state.dump.layout === "grid") {
+      const cols = photos.length === 1 ? 1 : photos.length <= 4 ? 2 : 3;
+      const rows = Math.ceil(photos.length / cols);
+      const cw = (w - margin * 2 - gap * (cols - 1)) / cols;
+      const ch = (h - margin * 2 - gap * (rows - 1)) / rows;
+      photos.forEach((photo, i) => {
+        const col = i % cols, row = Math.floor(i / cols);
+        coverDumpImage(ctx, photo, margin + col * (cw + gap), margin + row * (ch + gap), cw, ch);
+      });
+    } else if (state.dump.layout === "editorial") {
+      if (photos[0]) coverDumpImage(ctx, photos[0], margin, margin, w - margin * 2, h * .58 - margin);
+      const bottomY = h * .58 + gap * .25;
+      const cols = Math.max(1, photos.length - 1);
+      const cw = (w - margin * 2 - gap * (cols - 1)) / cols;
+      for (let i = 1; i < photos.length; i++) {
+        coverDumpImage(ctx, photos[i], margin + (i - 1) * (cw + gap), bottomY, cw, h - bottomY - margin);
+      }
+    } else if (state.dump.layout === "scrapbook") {
+      photos.forEach((photo, i) => {
+        const angle = (i % 5 - 2) * .035;
+        const pw = i === 0 ? w * .48 : w * .34;
+        const ph = h * .30;
+        const x = i === 0 ? margin : margin + ((i - 1) % 2) * (w * .46);
+        const y = i === 0 ? margin : margin + Math.floor((i - 1) / 2) * (h * .30);
+        ctx.save(); ctx.translate(x + pw / 2, y + ph / 2); ctx.rotate(angle);
+        ctx.translate(-pw / 2, -ph / 2);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(-10, -10, pw + 20, ph + 20);
+        coverDumpImage(ctx, photo, 0, 0, pw, ph);
+        ctx.restore();
+      });
+    } else {
+      photos.forEach((photo, i) => {
+        const spread = Math.min(w * .22, i * (gap * 2));
+        const pw = w - margin * 2 - spread, ph = h - margin * 2 - spread;
+        const x = margin + spread * .5, y = margin + spread * .5;
+        coverDumpImage(ctx, photo, x, y, pw, ph);
+      });
+    }
+  }
+
+  function renderDump() {
+    const host = $("#dump-photos"); host.innerHTML = "";
+    state.dump.photos.forEach((photo, index) => {
+      const preview = document.createElement("canvas");
+      preview.width = 160; preview.height = 160;
+      const previewCtx = preview.getContext("2d");
+      const iw = photo.image.naturalWidth || photo.image.width, ih = photo.image.naturalHeight || photo.image.height;
+      const scale = Math.max(preview.width / iw, preview.height / ih);
+      previewCtx.drawImage(photo.image, (preview.width - iw * scale) / 2, (preview.height - ih * scale) / 2, iw * scale, ih * scale);
+      const thumb = document.createElement("img");
+      thumb.className = `dump-photo${state.dump.selected === index ? " selected" : ""}`;
+      thumb.draggable = true; thumb.alt = `Foto ${index + 1}`; thumb.src = preview.toDataURL("image/jpeg", .8);
+      thumb.addEventListener("click", () => { state.dump.selected = index; renderDump(); });
+      thumb.addEventListener("dragstart", () => { state.dump.selected = index; thumb.classList.add("dragging"); });
+      thumb.addEventListener("dragend", () => thumb.classList.remove("dragging"));
+      thumb.addEventListener("dragover", (event) => event.preventDefault());
+      thumb.addEventListener("drop", (event) => {
+        event.preventDefault();
+        const from = state.dump.selected;
+        if (from === index) return;
+        const [moved] = state.dump.photos.splice(from, 1);
+        state.dump.photos.splice(index, 0, moved); state.dump.selected = index;
+        renderDump(); scheduleSave();
+      });
+      host.appendChild(thumb);
+    });
+    const canvas = $("#dump-canvas");
+    canvas.width = 1080; canvas.height = 1350;
+    drawDumpCanvas(canvas);
+  }
+
   function blobFromCanvas(canvas) {
     return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Não foi possível gerar o PNG.")), "image/png"));
   }
@@ -546,14 +675,24 @@
   document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => {
     state.mode = tab.dataset.mode;
     document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item === tab));
-    $("#studio-panel").hidden = state.mode !== "studio"; $("#slicer-panel").hidden = state.mode !== "slicer";
+    $("#studio-panel").hidden = state.mode !== "studio";
+    $("#slicer-panel").hidden = state.mode !== "slicer";
+    $("#dump-panel").hidden = state.mode !== "dump";
     if (state.mode === "slicer") renderSlicer();
+    if (state.mode === "dump") renderDump();
     scheduleSave();
   }));
   $("#slide-count").addEventListener("change", (event) => { state.count = Number(event.target.value); renderPhotoSlots(); resizeStudioCanvas(); });
   $("#aspect-ratio").addEventListener("change", (event) => { state.ratio = event.target.value; resizeStudioCanvas(); });
   $("#background-color").addEventListener("input", (event) => { state.background = event.target.value; resizeStudioCanvas(); });
   $("#shape-select").addEventListener("change", (event) => { state.shape = event.target.value; resizeStudioCanvas(); });
+  $("#decor-opacity").addEventListener("input", (event) => { state.decorOpacity = Number(event.target.value); resizeStudioCanvas(); });
+  $("#decor-scale").addEventListener("input", (event) => { state.decorScale = Number(event.target.value); resizeStudioCanvas(); });
+  $("#reset-decoration").addEventListener("click", () => {
+    state.decorOpacity = 100; state.decorScale = 100;
+    $("#decor-opacity").value = "100"; $("#decor-scale").value = "100";
+    resizeStudioCanvas();
+  });
   $("#feed-guides").addEventListener("change", (event) => { state.feedGuides = event.target.checked; resizeStudioCanvas(); });
   $("#headline-input").addEventListener("input", (event) => { state.headline = event.target.value; resizeStudioCanvas(); });
   $("#caption-input").addEventListener("input", (event) => { state.caption = event.target.value; resizeStudioCanvas(); });
@@ -571,7 +710,7 @@
     resizeStudioCanvas();
   }));
   $("#add-text").addEventListener("click", () => {
-    state.textLayers.push({ text: "seu texto aqui", x: 80, y: baseHeight() * .7, size: 38, font: state.font, color: "#181818" });
+    state.textLayers.push({ text: "seu texto aqui", x: 80, y: baseHeight() * .7, size: 38, font: state.font, color: "#181818", opacity: 100, rotation: 0, visible: true });
     setupTextLayers(); resizeStudioCanvas();
   });
   $("#photo-input").addEventListener("change", async (event) => {
@@ -605,6 +744,35 @@
   $("#slicer-zoom").addEventListener("input", (event) => { state.slicer.zoom = Number(event.target.value); renderSlicer(); });
   $("#slicer-save").addEventListener("click", saveSlicer);
 
+  $("#dump-input").addEventListener("change", async (event) => {
+    const files = Array.from(event.target.files || []); event.target.value = "";
+    if (!files.length) return;
+    try {
+      for (const file of files) {
+        const image = await imageFromFile(file);
+        state.dump.photos.push({ image, panX: 0, panY: 0, zoom: 1 });
+      }
+      state.dump.selected = state.dump.photos.length - 1;
+      renderDump(); scheduleSave();
+      setStatus("#dump-status", `${state.dump.photos.length} foto(s) no dump.`);
+    } catch (error) { setStatus("#dump-status", error.message); }
+  });
+  $("#dump-layout").addEventListener("change", (event) => { state.dump.layout = event.target.value; renderDump(); scheduleSave(); });
+  $("#dump-background").addEventListener("input", (event) => { state.dump.background = event.target.value; renderDump(); scheduleSave(); });
+  $("#dump-gap").addEventListener("input", (event) => { state.dump.gap = Number(event.target.value); renderDump(); scheduleSave(); });
+  $("#dump-margin").addEventListener("input", (event) => { state.dump.margin = Number(event.target.value); renderDump(); scheduleSave(); });
+  $("#dump-radius").addEventListener("input", (event) => { state.dump.radius = Number(event.target.value); renderDump(); scheduleSave(); });
+  $("#dump-export").addEventListener("click", async () => {
+    try {
+      if (!state.dump.photos.length) throw new Error("Adicione pelo menos uma foto.");
+      setStatus("#dump-status", "exportando o dump…");
+      const canvas = document.createElement("canvas"); canvas.width = 1080; canvas.height = 1350;
+      drawDumpCanvas(canvas);
+      downloadBlob(await blobFromCanvas(canvas), "dump-montado.png");
+      setStatus("#dump-status", "dump exportado em PNG 1080×1350.");
+    } catch (error) { setStatus("#dump-status", error.message); }
+  });
+
   $("#clear-project").addEventListener("click", async () => {
     if (!window.confirm("Limpar o projeto salvo neste dispositivo?")) return;
     try {
@@ -613,26 +781,32 @@
         mode: "studio", template: "free", count: 3, ratio: "portrait", background: "#faf7f5",
         headline: "meu pequeno caos", caption: "um ano em pedaços", font: "serif",
         shape: "star", photos: {}, overlay: null, textLayers: [], selectedSlot: 0, feedGuides: false,
+        projectVersion: 2, decorOpacity: 100, decorScale: 100,
+        dump: { photos: [], layout: "grid", background: "#faf7f5", gap: 24, margin: 56, radius: 12, selected: 0 },
         slicer: { image: null, zoom: 1, panX: 0, panY: 0, count: 3, ratio: "portrait" }
       });
       $("#slide-count").value = "3"; $("#aspect-ratio").value = "portrait";
       $("#background-color").value = "#faf7f5"; $("#shape-select").value = "star";
+      $("#decor-opacity").value = "100"; $("#decor-scale").value = "100";
       $("#feed-guides").checked = false; $("#headline-input").value = state.headline;
       $("#caption-input").value = state.caption; $("#font-select").value = "serif";
       $("#slicer-count").value = "3"; $("#slicer-ratio").value = "portrait"; $("#slicer-zoom").value = "1";
       $("#zoom-slider").value = "1"; $("#zoom-value").textContent = "1.0×";
+      $("#dump-layout").value = "grid"; $("#dump-background").value = "#faf7f5";
+      $("#dump-gap").value = "24"; $("#dump-margin").value = "56"; $("#dump-radius").value = "12";
       $("#overlay-status").textContent = "nenhum overlay por enquanto";
       $("#current-template-title").textContent = "Livre";
       document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item.dataset.mode === "studio"));
       $("#studio-panel").hidden = false; $("#slicer-panel").hidden = true;
-      renderTemplates(); renderPhotoSlots(); setupTextLayers(); resizeStudioCanvas(); renderSlicer();
+      $("#dump-panel").hidden = true;
+      renderTemplates(); renderPhotoSlots(); setupTextLayers(); resizeStudioCanvas(); renderSlicer(); renderDump();
       setStatus("#autosave-status", "projeto limpo neste dispositivo.");
     } catch (error) {
       setStatus("#autosave-status", `não foi possível limpar: ${error.message}`);
     }
   });
 
-  window.addEventListener("resize", () => { resizeStudioCanvas(); renderSlicer(); });
+  window.addEventListener("resize", () => { resizeStudioCanvas(); renderSlicer(); if (state.mode === "dump") renderDump(); });
   async function initialize() {
     await restoreProject();
     hydrating = false;
@@ -640,6 +814,8 @@
     $("#aspect-ratio").value = state.ratio;
     $("#background-color").value = state.background;
     $("#shape-select").value = state.shape;
+    $("#decor-opacity").value = String(state.decorOpacity);
+    $("#decor-scale").value = String(state.decorScale);
     $("#feed-guides").checked = state.feedGuides;
     $("#headline-input").value = state.headline;
     $("#caption-input").value = state.caption;
@@ -647,13 +823,19 @@
     $("#slicer-count").value = String(state.slicer.count);
     $("#slicer-ratio").value = state.slicer.ratio;
     $("#slicer-zoom").value = String(state.slicer.zoom);
+    $("#dump-layout").value = state.dump.layout;
+    $("#dump-background").value = state.dump.background;
+    $("#dump-gap").value = String(state.dump.gap);
+    $("#dump-margin").value = String(state.dump.margin);
+    $("#dump-radius").value = String(state.dump.radius);
     $("#zoom-slider").value = String((state.photos[state.selectedSlot] || {}).zoom || 1);
     $("#current-template-title").textContent = templateById[state.template].name;
     $("#overlay-status").textContent = state.overlay ? "overlay restaurado ✓" : "nenhum overlay por enquanto";
     document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item.dataset.mode === state.mode));
     $("#studio-panel").hidden = state.mode !== "studio";
     $("#slicer-panel").hidden = state.mode !== "slicer";
-    renderTemplates(); renderPhotoSlots(); setupTextLayers(); resizeStudioCanvas(); renderSlicer();
+    $("#dump-panel").hidden = state.mode !== "dump";
+    renderTemplates(); renderPhotoSlots(); setupTextLayers(); resizeStudioCanvas(); renderSlicer(); renderDump();
   }
   initialize();
 })();

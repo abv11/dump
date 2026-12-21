@@ -35,6 +35,7 @@
     <nav class="tabs" aria-label="Modos de criação">
       <button class="tab active" data-mode="studio">01 / Estúdio de modelos</button>
       <button class="tab" data-mode="slicer">02 / Fatiador rápido</button>
+      <button class="tab" data-mode="dump">03 / Montador de dumps</button>
     </nav>
 
     <section id="studio-panel" class="workspace">
@@ -67,6 +68,14 @@
             <option value="stamp">Selos postais</option>
           </select>
           <label class="check-control"><input id="feed-guides" type="checkbox"> prévia da grade 3:4</label>
+          <details class="advanced-controls">
+            <summary>Personalização avançada</summary>
+            <label class="control-label" for="decor-opacity">Elementos decorativos <span>opacidade</span></label>
+            <input id="decor-opacity" type="range" min="0" max="100" step="1" value="100">
+            <label class="control-label" for="decor-scale">Tamanho dos elementos <span>escala</span></label>
+            <input id="decor-scale" type="range" min="50" max="180" step="5" value="100">
+            <button id="reset-decoration" class="secondary-button" type="button">Restaurar elementos</button>
+          </details>
         </div>
       </aside>
 
@@ -171,6 +180,40 @@
         <button id="slicer-save" class="primary-button">Salvar lâminas <span>↘</span></button>
       </div>
       <p id="slicer-status" class="export-status" aria-live="polite"></p>
+    </section>
+
+    <section id="dump-panel" class="workspace dump-workspace" hidden>
+      <div class="dump-main">
+        <div class="dump-intro">
+          <div><span class="eyebrow">VÁRIAS FOTOS, UMA COMPOSIÇÃO</span><h2>Montador de dumps</h2></div>
+          <p>Escolha as fotos, selecione um layout e personalize o resultado.</p>
+        </div>
+        <div class="dump-toolbar">
+          <label class="upload-button">＋ Adicionar fotos<input id="dump-input" type="file" accept="image/*" multiple></label>
+          <label class="compact-label">Layout
+            <select id="dump-layout">
+              <option value="grid">Grade</option>
+              <option value="editorial">Editorial</option>
+              <option value="scrapbook">Scrapbook</option>
+              <option value="stack">Sobrepostas</option>
+            </select>
+          </label>
+          <label class="compact-label">Fundo
+            <input id="dump-background" type="color" value="#faf7f5">
+          </label>
+        </div>
+        <div id="dump-photos" class="dump-photos" aria-label="Fotos do dump"></div>
+        <div class="dump-canvas-shell"><canvas id="dump-canvas" aria-label="Prévia do montador de dumps"></canvas></div>
+        <div class="dump-settings">
+          <label>Espaçamento <input id="dump-gap" type="range" min="0" max="80" step="2" value="24"></label>
+          <label>Margem <input id="dump-margin" type="range" min="0" max="100" step="2" value="56"></label>
+          <label>Cantos <input id="dump-radius" type="range" min="0" max="60" step="2" value="12"></label>
+        </div>
+        <div class="export-row">
+          <button id="dump-export" class="primary-button">Exportar PNG <span>↗</span></button>
+        </div>
+        <p id="dump-status" class="export-status" aria-live="polite"></p>
+      </div>
     </section>
   </main>
 

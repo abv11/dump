@@ -136,6 +136,23 @@ h1 span {
   background: var(--ink);
 }
 
+.advanced-controls {
+  margin-top: 14px;
+  border-top: 1px solid #d5cfcc;
+  padding-top: 10px;
+  font-size: 11px;
+}
+
+.advanced-controls summary {
+  cursor: pointer;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.advanced-controls input[type="range"] {
+  margin: 6px 0 10px;
+}
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(210px, 270px) minmax(0, 1fr);
@@ -478,6 +495,11 @@ canvas {
   min-width: 0;
 }
 
+.text-layer-item>div {
+  display: flex;
+  gap: 4px;
+}
+
 .text-layer-item button {
   border: 1px solid #b8aead;
   background: transparent;
@@ -672,6 +694,101 @@ input[type="range"] {
   font: 10px "DM Mono", monospace;
 }
 
+.dump-workspace {
+  display: block;
+}
+
+.dump-main {
+  width: 100%;
+}
+
+.dump-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  margin-bottom: 16px;
+}
+
+.dump-intro h2 {
+  margin: 3px 0 0;
+  font-size: 22px;
+  letter-spacing: -.04em;
+}
+
+.dump-intro p {
+  max-width: 300px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.dump-toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.dump-toolbar input[type="color"] {
+  width: 42px;
+  height: 34px;
+}
+
+.dump-photos {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+
+.dump-photo {
+  width: 78px;
+  height: 78px;
+  flex: none;
+  object-fit: cover;
+  border: 1px solid var(--ink);
+  cursor: grab;
+  background: white;
+}
+
+.dump-photo.dragging {
+  opacity: .45;
+}
+
+.dump-photo.selected {
+  outline: 3px solid var(--pink);
+  outline-offset: 2px;
+}
+
+.dump-canvas-shell {
+  width: 100%;
+  min-height: 320px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: var(--line);
+  background: #ede7e3;
+  box-shadow: var(--hard-shadow);
+}
+
+#dump-canvas {
+  max-width: 100%;
+  max-height: 620px;
+}
+
+.dump-settings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 14px 0 8px;
+  font-size: 11px;
+}
+
+.dump-settings label {
+  display: grid;
+  gap: 6px;
+}
+
 footer {
   border-top: var(--line);
   padding: 18px 5vw;
@@ -787,6 +904,20 @@ footer {
   footer {
     gap: 8px;
     font-size: 8px;
+  }
+}
+
+@media (max-width: 760px) {
+  .dump-intro {
+    display: block;
+  }
+
+  .dump-settings {
+    grid-template-columns: 1fr;
+  }
+
+  .dump-canvas-shell {
+    min-height: 260px;
   }
 }
 
