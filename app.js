@@ -3,18 +3,18 @@
   const $ = (selector) => document.querySelector(selector);
   const templateById = Object.fromEntries(window.DumpTemplates.templates.map((item) => [item.id, item]));
   const state = {
-    mode: "studio", template: "free", count: 3, ratio: "portrait", background: "#faf7f5",
+    mode: "studio", template: "free", count: 3, ratio: "portrait", background: "#ffffff",
     headline: "meu pequeno caos", caption: "um ano em pedaços", font: "serif", shape: "star",
     photos: {}, overlay: null, textLayers: [], selectedSlot: 0, feedGuides: false,
     projectVersion: 2, decorOpacity: 100, decorScale: 100,
-    dump: { photos: [], layout: "grid", background: "#faf7f5", gap: 24, margin: 56, radius: 12, selected: 0 },
+    dump: { photos: [], layout: "side", background: "#faf7f5", gap: 24, margin: 56, radius: 12, selected: 0 },
     slicer: { image: null, zoom: 1, panX: 0, panY: 0, count: 3, ratio: "portrait" }
   };
   const studioCanvas = $("#studio-canvas"), slicerCanvas = $("#slicer-canvas");
   let pendingSlot = 0, pointerDrag = null, pointers = new Map(), pinchDistance = 0;
   let hydrating = true, saveTimer = 0, saveRevision = 0;
-  const BASE_W = 1000;
-  const baseHeight = () => state.ratio === "portrait" ? 1250 : 1000;
+  const BASE_W = 1080;
+  const baseHeight = () => state.ratio === "portrait" ? 1350 : 1080;
   const DB_NAME = "dump-studio", DB_STORE = "projects", DB_KEY = "current";
 
   function openDatabase() {
@@ -116,7 +116,7 @@
       state.overlay = saved.overlayBlob ? await imageFromBlob(saved.overlayBlob) : null;
       const savedDump = saved.dump || {};
       state.dump = {
-        photos: [], layout: savedDump.layout || "grid", background: savedDump.background || "#faf7f5",
+        photos: [], layout: savedDump.layout || "side", background: savedDump.background || "#faf7f5",
         gap: savedDump.gap ?? 24, margin: savedDump.margin ?? 56, radius: savedDump.radius ?? 12, selected: 0
       };
       for (const photo of savedDump.photos || []) {
@@ -138,7 +138,7 @@
     }
   }
 
-  function setStatus(selector, message) { $(selector).textContent = message; }
+  function setStatus(selector, message) { $(selector).textContent = String(message).toLocaleLowerCase("pt-BR"); }
   function imageFromFile(file) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file), image = new Image();
@@ -200,11 +200,11 @@
       const placement = state.photos[slot];
       if (!placement) {
         if (opts.placeholder === false) return;
-        ctx.fillStyle = "#eadfda"; ctx.fillRect(x, y, w, h);
-        ctx.strokeStyle = "#8c7c75"; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+        ctx.fillStyle = "#f4f0ed"; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = "#b8aeaa"; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
         ctx.strokeRect(x + 8, y + 8, w - 16, h - 16); ctx.setLineDash([]);
-        ctx.fillStyle = "#665d59"; ctx.textAlign = "center";
-        ctx.font = "16px 'DM Mono', monospace"; ctx.fillText("sua foto", x + w / 2, y + h / 2);
+        ctx.fillStyle = "#615a57"; ctx.textAlign = "center";
+        ctx.font = "16px 'Plus Jakarta Sans', sans-serif"; ctx.fillText("toque pra por foto", x + w / 2, y + h / 2);
         return;
       }
       const image = placement.image, iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
@@ -239,7 +239,7 @@
       text(value, x, y, size, opts) {
         opts = opts || {};
         const selectedFont = value === state.headline || value === state.caption ? state.font : opts.font;
-        const fontFamily = selectedFont === "mono" ? '"DM Mono", monospace' : selectedFont === "script" ? '"Caveat", cursive' : selectedFont === "sans" ? '"DM Sans", sans-serif' : '"Playfair Display", serif';
+        const fontFamily = selectedFont === "mono" ? "monospace" : selectedFont === "script" ? '"Instrument Serif", serif' : selectedFont === "sans" ? '"Plus Jakarta Sans", sans-serif' : '"Instrument Serif", serif';
         ctx.save(); ctx.textAlign = opts.align || "left"; ctx.textBaseline = "alphabetic";
         ctx.fillStyle = opts.fill || "#181818";
         ctx.font = `${opts.italic || selectedFont === "script" ? "italic " : ""}${opts.weight || "normal"} ${size}px ${fontFamily}`;
@@ -288,7 +288,7 @@
       if (layer.visible === false) return;
       ctx.save();
       ctx.globalAlpha = (layer.opacity ?? 100) / 100;
-      const x = layer.x * state.count, y = layer.y;
+      const x = layer.x, y = layer.y;
       ctx.translate(x, y);
       ctx.rotate(((layer.rotation || 0) * Math.PI) / 180);
       api.text(layer.text, 0, 0, layer.size, { font: layer.font, fill: layer.color });
@@ -313,11 +313,14 @@
     studioCanvas.style.width = `${state.count * slideWidth}px`;
     studioCanvas.style.height = `${slideWidth * (state.ratio === "portrait" ? 1.25 : 1)}px`;
     drawStudio(studioCanvas.getContext("2d"), width, height, false);
-    $("#canvas-dimensions").textContent = `${state.count} lâminas · ${state.ratio === "portrait" ? "4:5" : "1:1"}`;
+    $("#canvas-dimensions").textContent = `${state.count} ${state.count === 1 ? "lâmina" : "lâminas"} · ${state.ratio === "portrait" ? "4:5" : "1:1"}`;
   }
 
   function sliceSlots() {
-    const ids = state.template === "stamps" ? 9 : state.template === "clock" ? 17 : state.template === "editorial" ? 6 : state.template === "polaroids" ? 6 : state.template === "free" ? state.count : state.template === "highlight" ? state.count : 1;
+    const ids = state.template === "stamps" ? 9 : state.template === "clock" ? 17 : state.template === "editorial" ? 7 :
+      state.template === "polaroids" ? 4 : state.template === "free" ? state.count :
+      state.template === "highlight" ? state.count : state.template === "cutouts" ? 2 :
+      state.template === "artspace" ? 9 : state.template === "heart" ? 15 : 1;
     return Array.from({ length: ids }, (_, i) => i);
   }
 
@@ -326,8 +329,8 @@
     sliceSlots().forEach((slot) => {
       const button = document.createElement("button");
       button.className = `slot-button${state.photos[slot] ? " has-image" : ""}`;
-      button.type = "button"; button.textContent = `${String(slot + 1).padStart(2, "0")} ${state.photos[slot] ? "✓" : "+"}`;
-      button.setAttribute("aria-label", `Adicionar foto ${slot + 1}`);
+      button.type = "button"; button.textContent = `${state.template === "cutouts" ? `foto ${slot}` : String(slot + 1).padStart(2, "0")} ${state.photos[slot] ? "✓" : "+"}`;
+      button.setAttribute("aria-label", `adicionar foto ${slot + 1}`);
       button.addEventListener("click", () => {
         pendingSlot = slot; state.selectedSlot = slot;
         const placement = state.photos[slot];
@@ -345,7 +348,16 @@
       const button = document.createElement("button"); button.type = "button";
       button.className = `template-choice${state.template === item.id ? " active" : ""}`;
       button.dataset.template = item.id;
-      button.innerHTML = `<span class="template-swatch" aria-hidden="true"></span><span><strong>${String(index + 1).padStart(2, "0")} · ${item.name}</strong><small>${item.blurb}</small></span>`;
+      const preview = document.createElement("canvas");
+      preview.className = "template-preview"; preview.width = 200; preview.height = 100;
+      preview.setAttribute("aria-hidden", "true");
+      window.DumpTemplates.preview(preview, item.id);
+      const info = document.createElement("span");
+      const name = document.createElement("strong"), description = document.createElement("small");
+      name.textContent = `${String(index + 1).padStart(2, "0")} · ${item.name}`;
+      description.textContent = item.blurb;
+      info.append(name, description);
+      button.append(preview, info);
       button.addEventListener("click", () => {
         state.template = item.id; state.count = item.count;
         state.ratio = "portrait";
@@ -357,10 +369,17 @@
         $("#headline-input").value = state.headline;
         $("#caption-input").value = state.caption;
         state.selectedSlot = 0;
-        renderTemplates(); renderPhotoSlots(); resizeStudioCanvas();
+        renderTemplates(); renderPhotoSlots(); updateTemplateControls(); resizeStudioCanvas();
       });
       host.appendChild(button);
     });
+  }
+
+  function updateTemplateControls() {
+    const isFree = state.template === "free";
+    document.querySelectorAll(".free-only").forEach((control) => { control.hidden = !isFree; });
+    $(".cutout-controls").hidden = state.template !== "cutouts";
+    $("#decor-scale-value").textContent = `${state.decorScale}%`;
   }
 
   function setStudioZoom(value) {
@@ -374,15 +393,15 @@
     state.textLayers.forEach((layer, index) => {
       const wrap = document.createElement("div"); wrap.className = "text-layer-item";
       const input = document.createElement("input"); input.type = "text"; input.value = layer.text; input.maxLength = 70;
-      input.setAttribute("aria-label", `Texto livre ${index + 1}`);
+      input.setAttribute("aria-label", `texto livre ${index + 1}`);
       input.addEventListener("input", () => { layer.text = input.value; resizeStudioCanvas(); });
       const actions = document.createElement("div");
       const visible = document.createElement("button"); visible.type = "button";
-      visible.textContent = layer.visible === false ? "○" : "●"; visible.title = "Mostrar ou ocultar";
+      visible.textContent = layer.visible === false ? "○" : "●"; visible.title = "mostrar ou ocultar";
       visible.addEventListener("click", () => { layer.visible = layer.visible === false; setupTextLayers(); resizeStudioCanvas(); });
-      const duplicate = document.createElement("button"); duplicate.type = "button"; duplicate.textContent = "⧉"; duplicate.title = "Duplicar texto";
+      const duplicate = document.createElement("button"); duplicate.type = "button"; duplicate.textContent = "⧉"; duplicate.title = "duplicar texto";
       duplicate.addEventListener("click", () => { state.textLayers.splice(index + 1, 0, { ...layer, x: (layer.x || 80) + 20, y: (layer.y || 100) + 20 }); setupTextLayers(); resizeStudioCanvas(); });
-      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×"; remove.title = "Remover texto";
+      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×"; remove.title = "remover texto";
       remove.addEventListener("click", () => { state.textLayers.splice(index, 1); setupTextLayers(); resizeStudioCanvas(); });
       actions.append(visible, duplicate, remove); wrap.append(input, actions); host.appendChild(wrap);
     });
@@ -405,45 +424,40 @@
     scheduleSave();
   }
   function studioSlotAt(point) {
-    const x = point.x / (studioCanvas.width / (BASE_W * state.count)), y = point.y / (studioCanvas.width / (BASE_W * state.count));
-    const h = baseHeight();
-    if (state.template === "free") return Math.max(0, Math.min(state.count - 1, Math.floor(x / BASE_W)));
-    if (state.template === "stamps") {
-      const cell = Math.min(290, (h - 210 - 56) / 3), top = 145;
-      const col = Math.floor(x / BASE_W), localX = x - col * BASE_W, row = Math.floor((y - top) / (cell + 28));
-      if (col >= 0 && col < 3 && row >= 0 && row < 3 && localX >= (BASE_W - cell) / 2 && localX <= (BASE_W + cell) / 2) return row * 3 + col;
-    }
-    if (state.template === "clock" && x < 1000) {
-      const slots = [[500, 140], [730, 275], [680, 550], [320, 550], [270, 275]];
-      return slots.reduce((nearest, [slotX, slotY], index) => {
-        const distance = Math.hypot(x - slotX, y - slotY);
-        return distance < nearest.distance ? { index, distance } : nearest;
-      }, { index: 0, distance: Infinity }).index;
-    }
-    if (state.template === "clock") return Math.max(5, Math.min(16, 5 + Math.floor((x - 1000) / (BASE_W * (state.count - 1) / 12))));
-    if (state.template === "stamps") {
-      const cell = 245, gapX = 55, gapY = 40, left = (BASE_W - cell * 3 - gapX * 2) / 2, top = 170;
-      const col = Math.floor((x - left) / (cell + gapX)), row = Math.floor((y - top) / (cell + gapY));
-      if (col >= 0 && col < 3 && row >= 0 && row < 3) return row * 3 + col;
-    }
-    if (state.template === "polaroids") return Math.max(0, Math.min(5, Math.floor(x / (BASE_W * state.count / 6))));
-    if (state.template === "editorial") return Math.max(0, Math.min(5, Math.floor(x / (BASE_W * state.count / 6))));
-    if (state.template === "cutouts" || state.template === "puzzle") return 0;
-    if (state.template === "highlight") return Math.max(0, Math.min(state.count - 1, Math.floor(x / BASE_W)));
-    return Math.max(0, Math.min(state.count - 1, Math.floor(x / BASE_W)));
+    const scale = studioCanvas.width / (BASE_W * state.count);
+    const x = point.x / scale, y = point.y / scale;
+    const rects = studioSlotRects();
+    let nearest = { index: 0, distance: Infinity };
+    rects.forEach((rect, index) => {
+      if (x >= rect[0] && x <= rect[0] + rect[2] && y >= rect[1] && y <= rect[1] + rect[3]) {
+        nearest = { index, distance: 0 };
+        return;
+      }
+      const distance = Math.hypot(x - rect[0] - rect[2] / 2, y - rect[1] - rect[3] / 2);
+      if (distance < nearest.distance) nearest = { index, distance };
+    });
+    return nearest.index;
+  }
+  function studioSlotRects() {
+    if (state.template === "clock") return [
+      [148,480,168,112],[702,388,168,112],[742,690,190,152],[458,925,158,122],[268,832,165,112],
+      [1162,318,158,290],[1465,235,255,202],[1395,568,232,188],[1718,648,210,195],[1918,175,168,278],
+      [2072,505,175,295],[2252,250,210,170],[2365,648,215,182],[2528,392,185,188],[2652,865,200,325],
+      [2728,188,215,188],[2980,465,185,155]
+    ];
+    if (state.template === "cutouts") return [[0,0,1080,675],[0,675,1080,675]];
+    if (state.template === "polaroids") return [[196,208,578,805],[951,208,578,805],[1706,208,578,805],[2461,208,578,805]];
+    if (state.template === "puzzle") return [[0,620,1080,730]];
+    if (state.template === "stamps") return Array.from({length:9},(_,i)=>[62+(i%3)*330,255+Math.floor(i/3)*316,296,264]);
+    if (state.template === "editorial") return [[205,255,725,730],[1005,255,465,345],[1005,640,465,345],[1545,255,505,785],[2125,255,270,730],[2440,255,595,345],[2440,640,595,345]];
+    if (state.template === "highlight") return Array.from({length:3},(_,i)=>[i*1080,620,1080,565]);
+    if (state.template === "artspace") return [[222,248,382,215],[622,132,280,331],[156,480,185,266],[358,480,388,416],[764,480,156,236],[78,764,263,132],[764,734,204,162],[212,914,292,284],[522,914,368,212]];
+    if (state.template === "heart") return [[184,295,126,126],[338,295,126,126],[622,295,282,282],[38,438,126,126],[184,438,280,280],[482,452,122,126],[922,452,122,126],[38,592,126,126],[482,592,122,126],[622,592,282,282],[922,592,122,126],[184,734,126,126],[326,734,278,278],[622,890,124,124],[482,1030,122,126]];
+    return Array.from({length:state.count},(_,i)=>[i*BASE_W+58,58,964,baseHeight()-116]);
   }
   function selectedViewport() {
-    if (state.template === "clock") return state.selectedSlot < 5 ? { width: 62, height: 62 } : { width: 150, height: 168 };
-    if (state.template === "cutouts") return { width: BASE_W * state.count, height: baseHeight() };
-    if (state.template === "polaroids") return { width: 305, height: 360 };
-    if (state.template === "puzzle") return { width: BASE_W * state.count, height: baseHeight() * .55 };
-    if (state.template === "stamps") return { width: 245, height: 245 };
-    if (state.template === "editorial") {
-      return state.selectedSlot === 1 || state.selectedSlot === 2 ? { width: 205, height: 285 } : { width: 395, height: 610 };
-    }
-    if (state.template === "highlight") return { width: BASE_W, height: baseHeight() * .54 };
-    if (state.template === "free") return { width: 884, height: baseHeight() - 116 };
-    return { width: BASE_W, height: baseHeight() };
+    const rect = studioSlotRects()[state.selectedSlot] || [0,0,BASE_W,baseHeight()];
+    return { width: rect[2], height: rect[3] };
   }
 
   studioCanvas.addEventListener("pointerdown", (event) => {
@@ -535,7 +549,8 @@
     const fy = y + (h - fh) / 2 + (photo.offsetY || 0) * h / 100;
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(fx, fy, fw, fh, state.dump.radius * 3) : ctx.rect(fx, fy, fw, fh);
+    const radius = Math.min(state.dump.radius, fw / 2, fh / 2);
+    ctx.roundRect ? ctx.roundRect(fx, fy, fw, fh, radius) : ctx.rect(fx, fy, fw, fh);
     ctx.clip();
     const image = photo.image, iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
     const scale = Math.max(fw / iw, fh / ih) * (photo.zoom || 1);
@@ -551,7 +566,10 @@
     const rects = [];
     if (!photos.length) return rects;
 
-    if (state.dump.layout === "grid") {
+    if (state.dump.layout === "side") {
+      const cw = (w - margin * 2 - gap * (photos.length - 1)) / photos.length;
+      photos.forEach((photo, i) => rects.push({ x: margin + i * (cw + gap), y: margin, w: cw, h: h - margin * 2 }));
+    } else if (state.dump.layout === "grid") {
       const cols = photos.length === 1 ? 1 : photos.length <= 4 ? 2 : 3;
       const rows = Math.ceil(photos.length / cols);
       const cw = (w - margin * 2 - gap * (cols - 1)) / cols;
@@ -641,7 +659,7 @@
       previewCtx.drawImage(photo.image, (preview.width - iw * scale) / 2, (preview.height - ih * scale) / 2, iw * scale, ih * scale);
       const thumb = document.createElement("img");
       thumb.className = `dump-photo${state.dump.selected === index ? " selected" : ""}`;
-      thumb.draggable = true; thumb.alt = `Foto ${index + 1}`; thumb.src = preview.toDataURL("image/jpeg", .8);
+      thumb.draggable = true; thumb.alt = `foto ${index + 1}`; thumb.src = preview.toDataURL("image/jpeg", .8);
       thumb.addEventListener("click", () => { state.dump.selected = index; renderDump(); });
       thumb.addEventListener("dragstart", () => { state.dump.selected = index; thumb.classList.add("dragging"); });
       thumb.addEventListener("dragend", () => thumb.classList.remove("dragging"));
@@ -763,15 +781,26 @@
     if (state.mode === "dump") renderDump();
     scheduleSave();
   }));
+  document.querySelectorAll(".tool-tab").forEach((tab) => tab.addEventListener("click", () => {
+    document.querySelectorAll(".tool-tab").forEach((item) => item.classList.toggle("active", item === tab));
+    document.querySelectorAll(".tool-panel").forEach((panel) => {
+      const active = panel.dataset.panel === tab.dataset.tool;
+      panel.hidden = !active;
+      panel.classList.toggle("active", active);
+    });
+  }));
   $("#slide-count").addEventListener("change", (event) => { state.count = Number(event.target.value); renderPhotoSlots(); resizeStudioCanvas(); });
   $("#aspect-ratio").addEventListener("change", (event) => { state.ratio = event.target.value; resizeStudioCanvas(); });
   $("#background-color").addEventListener("input", (event) => { state.background = event.target.value; resizeStudioCanvas(); });
   $("#shape-select").addEventListener("change", (event) => { state.shape = event.target.value; resizeStudioCanvas(); });
   $("#decor-opacity").addEventListener("input", (event) => { state.decorOpacity = Number(event.target.value); resizeStudioCanvas(); });
-  $("#decor-scale").addEventListener("input", (event) => { state.decorScale = Number(event.target.value); resizeStudioCanvas(); });
+  $("#decor-scale").addEventListener("input", (event) => {
+    state.decorScale = Number(event.target.value); $("#decor-scale-value").textContent = `${state.decorScale}%`; resizeStudioCanvas();
+  });
   $("#reset-decoration").addEventListener("click", () => {
     state.decorOpacity = 100; state.decorScale = 100;
     $("#decor-opacity").value = "100"; $("#decor-scale").value = "100";
+    $("#decor-scale-value").textContent = "100%";
     resizeStudioCanvas();
   });
   $("#feed-guides").addEventListener("change", (event) => { state.feedGuides = event.target.checked; resizeStudioCanvas(); });
@@ -828,14 +857,16 @@
   $("#dump-input").addEventListener("change", async (event) => {
     const files = Array.from(event.target.files || []); event.target.value = "";
     if (!files.length) return;
+    const available = Math.max(0, 6 - state.dump.photos.length);
+    if (!available) { setStatus("#dump-status", "limite de 6 fotos atingido."); return; }
     try {
-      for (const file of files) {
+      for (const file of files.slice(0, available)) {
         const image = await imageFromFile(file);
         state.dump.photos.push({ image, panX: 0, panY: 0, zoom: 1, size: 100, offsetX: 0, offsetY: 0 });
       }
       state.dump.selected = state.dump.photos.length - 1;
       renderDump(); scheduleSave();
-      setStatus("#dump-status", `${state.dump.photos.length} foto(s) no dump.`);
+      setStatus("#dump-status", `${state.dump.photos.length} fotos no mosaico${files.length > available ? " · limite de 6 fotos" : ""}.`);
     } catch (error) { setStatus("#dump-status", error.message); }
   });
   $("#dump-layout").addEventListener("change", (event) => { state.dump.layout = event.target.value; renderDump(); scheduleSave(); });
@@ -897,7 +928,7 @@
   });
   $("#dump-export").addEventListener("click", async () => {
     try {
-      if (!state.dump.photos.length) throw new Error("Adicione pelo menos uma foto.");
+      if (state.dump.photos.length < 2) throw new Error("adicione pelo menos 2 fotos.");
       setStatus("#dump-status", "exportando o dump…");
       const canvas = document.createElement("canvas"); canvas.width = 1080; canvas.height = 1350;
       drawDumpCanvas(canvas);
@@ -907,32 +938,32 @@
   });
 
   $("#clear-project").addEventListener("click", async () => {
-    if (!window.confirm("Limpar o projeto salvo neste dispositivo?")) return;
+    if (!window.confirm("limpar o projeto salvo neste dispositivo?")) return;
     try {
       await storeRequest("readwrite", (store) => store.delete(DB_KEY));
       Object.assign(state, {
-        mode: "studio", template: "free", count: 3, ratio: "portrait", background: "#faf7f5",
+        mode: "studio", template: "free", count: 3, ratio: "portrait", background: "#ffffff",
         headline: "meu pequeno caos", caption: "um ano em pedaços", font: "serif",
         shape: "star", photos: {}, overlay: null, textLayers: [], selectedSlot: 0, feedGuides: false,
         projectVersion: 2, decorOpacity: 100, decorScale: 100,
-        dump: { photos: [], layout: "grid", background: "#faf7f5", gap: 24, margin: 56, radius: 12, selected: 0 },
+        dump: { photos: [], layout: "side", background: "#faf7f5", gap: 24, margin: 56, radius: 12, selected: 0 },
         slicer: { image: null, zoom: 1, panX: 0, panY: 0, count: 3, ratio: "portrait" }
       });
       $("#slide-count").value = "3"; $("#aspect-ratio").value = "portrait";
-      $("#background-color").value = "#faf7f5"; $("#shape-select").value = "star";
+      $("#background-color").value = "#ffffff"; $("#shape-select").value = "star";
       $("#decor-opacity").value = "100"; $("#decor-scale").value = "100";
       $("#feed-guides").checked = false; $("#headline-input").value = state.headline;
       $("#caption-input").value = state.caption; $("#font-select").value = "serif";
       $("#slicer-count").value = "3"; $("#slicer-ratio").value = "portrait"; $("#slicer-zoom").value = "1";
       $("#zoom-slider").value = "1"; $("#zoom-value").textContent = "1.0×";
-      $("#dump-layout").value = "grid"; $("#dump-background").value = "#faf7f5";
+      $("#dump-layout").value = "side"; $("#dump-background").value = "#faf7f5";
       $("#dump-gap").value = "24"; $("#dump-margin").value = "56"; $("#dump-radius").value = "12";
       $("#overlay-status").textContent = "nenhum overlay por enquanto";
       $("#current-template-title").textContent = "Livre";
       document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item.dataset.mode === "studio"));
       $("#studio-panel").hidden = false; $("#slicer-panel").hidden = true;
       $("#dump-panel").hidden = true;
-      renderTemplates(); renderPhotoSlots(); setupTextLayers(); resizeStudioCanvas(); renderSlicer(); renderDump();
+      renderTemplates(); renderPhotoSlots(); updateTemplateControls(); setupTextLayers(); resizeStudioCanvas(); renderSlicer(); renderDump();
       setStatus("#autosave-status", "projeto limpo neste dispositivo.");
     } catch (error) {
       setStatus("#autosave-status", `não foi possível limpar: ${error.message}`);
@@ -953,6 +984,7 @@
     $("#headline-input").value = state.headline;
     $("#caption-input").value = state.caption;
     $("#font-select").value = state.font;
+    updateTemplateControls();
     $("#slicer-count").value = String(state.slicer.count);
     $("#slicer-ratio").value = state.slicer.ratio;
     $("#slicer-zoom").value = String(state.slicer.zoom);

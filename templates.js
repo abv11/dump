@@ -2,382 +2,380 @@
   "use strict";
 
   const templates = [
-    { id: "clock", name: "Relógio & linha do tempo", blurb: "um ano em volta do sol", count: 3, category: "journal", proportion: "portrait", headline: "O fim de 2026", caption: "O fim de 2026" },
-    { id: "cutouts", name: "Recortes coloridos", blurb: "cor + formas vazadas", count: 1, category: "collage", proportion: "portrait" },
-    { id: "polaroids", name: "Polaroids coloridas", blurb: "memórias fora da moldura", count: 3, category: "polaroid", proportion: "portrait" },
-    { id: "puzzle", name: "Quebra-cabeça", blurb: "uma imagem, várias peças", count: 1, category: "experimental", proportion: "portrait" },
-    { id: "stamps", name: "Grade de selos (3×3)", blurb: "nove janelinhas", count: 1, category: "collage", proportion: "portrait", headline: "photo stamp log" },
-    { id: "editorial", name: "Editorial numerado", blurb: "recortes em movimento", count: 3, category: "editorial", proportion: "portrait" },
-    { id: "highlight", name: "Selo destacado", blurb: "preto e branco + cor", count: 3, category: "fashion", proportion: "portrait" },
-    { id: "free", name: "Livre", blurb: "a sua tela em branco", count: 3, category: "minimal", proportion: "portrait" }
+    { id: "clock", name: "relógio & linha do tempo", blurb: "um ano em volta do sol", count: 3, headline: "O fim de 2026", caption: "O fim de 2026" },
+    { id: "cutouts", name: "recortes cruzados", blurb: "duas fotos, formas vazadas", count: 1 },
+    { id: "polaroids", name: "polaroids coloridas", blurb: "memórias fora da moldura", count: 3 },
+    { id: "puzzle", name: "quebra-cabeça", blurb: "uma foto, peças soltas", count: 1 },
+    { id: "stamps", name: "grade de selos", blurb: "nove janelinhas", count: 1, headline: "photo stamp log" },
+    { id: "editorial", name: "editorial numerado", blurb: "recortes em movimento", count: 3 },
+    { id: "highlight", name: "selo destacado", blurb: "preto e branco + cor", count: 3, headline: "#SUMMER", caption: "a distant glimpse of the sea" },
+    { id: "artspace", name: "mosaico artspace", blurb: "uma composição assimétrica", count: 1 },
+    { id: "heart", name: "mosaico coração", blurb: "quinze fotos em forma de afeto", count: 1 },
+    { id: "free", name: "livre", blurb: "a sua tela em branco", count: 3 }
   ];
 
   function drawStampPath(ctx, x, y, w, h, teethX, teethY) {
     teethX = teethX || 11;
     teethY = teethY || 8;
-    const rx = w / teethX / 2;
-    const ry = h / teethY / 2;
+    const rx = w / teethX / 2, ry = h / teethY / 2;
     ctx.beginPath();
-
-    ctx.moveTo(x + rx, y);
+    ctx.moveTo(x, y);
     for (let i = 0; i < teethX; i++) {
-      const cx = x + rx + i * (rx * 2);
+      const cx = x + rx + i * rx * 2;
       ctx.arc(cx, y, rx, Math.PI, 0, true);
-      ctx.lineTo(cx + rx, y);
     }
-    ctx.lineTo(x + w - ry, y);
+    ctx.lineTo(x + w, y);
     for (let i = 0; i < teethY; i++) {
-      const cy = y + ry + i * (ry * 2);
+      const cy = y + ry + i * ry * 2;
       ctx.arc(x + w, cy, ry, -Math.PI / 2, Math.PI / 2, true);
-      ctx.lineTo(x + w, cy + ry);
     }
-    ctx.lineTo(x + w - rx, y + h);
+    ctx.lineTo(x + w, y + h);
     for (let i = teethX - 1; i >= 0; i--) {
-      const cx = x + rx + i * (rx * 2);
+      const cx = x + rx + i * rx * 2;
       ctx.arc(cx, y + h, rx, 0, Math.PI, true);
-      ctx.lineTo(cx - rx, y + h);
     }
-    ctx.lineTo(x + ry, y + h);
+    ctx.lineTo(x, y + h);
     for (let i = teethY - 1; i >= 0; i--) {
-      const cy = y + ry + i * (ry * 2);
+      const cy = y + ry + i * ry * 2;
       ctx.arc(x, cy, ry, Math.PI / 2, -Math.PI / 2, true);
-      ctx.lineTo(x, cy - ry);
     }
     ctx.closePath();
   }
 
   function drawStarPath(ctx, cx, cy, r) {
-    const inner = r * 0.42;
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
       const angle = -Math.PI / 2 + i * Math.PI / 5;
-      const radius = i % 2 === 0 ? r : inner;
-      const px = cx + Math.cos(angle) * radius;
-      const py = cy + Math.sin(angle) * radius;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      const radius = i % 2 === 0 ? r : r * .42;
+      const x = cx + Math.cos(angle) * radius, y = cy + Math.sin(angle) * radius;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.closePath();
   }
 
   function drawHeartPath(ctx, cx, cy, size) {
     ctx.beginPath();
-    ctx.moveTo(cx, cy + size * 0.48);
-    ctx.bezierCurveTo(cx - size * 0.08, cy + size * 0.34, cx - size * 0.52, cy + size * 0.12, cx - size * 0.52, cy - size * 0.12);
-    ctx.bezierCurveTo(cx - size * 0.52, cy - size * 0.38, cx - size * 0.18, cy - size * 0.48, cx, cy - size * 0.18);
-    ctx.bezierCurveTo(cx + size * 0.18, cy - size * 0.48, cx + size * 0.52, cy - size * 0.38, cx + size * 0.52, cy - size * 0.12);
-    ctx.bezierCurveTo(cx + size * 0.52, cy + size * 0.12, cx + size * 0.08, cy + size * 0.34, cx, cy + size * 0.48);
+    ctx.moveTo(cx, cy + size * .48);
+    ctx.bezierCurveTo(cx - size * .08, cy + size * .34, cx - size * .52, cy + size * .12, cx - size * .52, cy - size * .12);
+    ctx.bezierCurveTo(cx - size * .52, cy - size * .38, cx - size * .18, cy - size * .48, cx, cy - size * .18);
+    ctx.bezierCurveTo(cx + size * .18, cy - size * .48, cx + size * .52, cy - size * .38, cx + size * .52, cy - size * .12);
+    ctx.bezierCurveTo(cx + size * .52, cy + size * .12, cx + size * .08, cy + size * .34, cx, cy + size * .48);
     ctx.closePath();
   }
 
   function drawPuzzlePiecePath(ctx, x, y, w, h, tabs) {
-    tabs = tabs || { top: 0, right: 0, bottom: 0, left: 0 };
+    tabs = tabs || {};
+    const r = Math.min(w, h) * .13;
     ctx.beginPath();
     ctx.moveTo(x, y);
-
-    if (tabs.top === 0) ctx.lineTo(x + w, y);
-    else {
-      const c1 = x + w * 0.18, c2 = x + w * 0.82;
-      ctx.lineTo(x + w * 0.38, y);
-      ctx.bezierCurveTo(c1, y - h * 0.18 * tabs.top, c1, y - h * 0.24 * tabs.top, x + w * 0.50, y - h * 0.24 * tabs.top);
-      ctx.bezierCurveTo(c2, y - h * 0.24 * tabs.top, c2, y - h * 0.18 * tabs.top, x + w * 0.62, y);
-      ctx.lineTo(x + w, y);
+    if (tabs.top) {
+      ctx.lineTo(x + w / 2 - r, y);
+      ctx.arc(x + w / 2, y, r, Math.PI, 0, tabs.top < 0);
     }
-
-    if (tabs.right === 0) ctx.lineTo(x + w, y + h);
-    else {
-      ctx.lineTo(x + w, y + h * 0.38);
-      ctx.bezierCurveTo(x + w + w * 0.18 * tabs.right, y + h * 0.18, x + w + w * 0.24 * tabs.right, y + h * 0.18, x + w + w * 0.24 * tabs.right, y + h * 0.50);
-      ctx.bezierCurveTo(x + w + w * 0.24 * tabs.right, y + h * 0.82, x + w + w * 0.18 * tabs.right, y + h * 0.82, x + w, y + h * 0.62);
-      ctx.lineTo(x + w, y + h);
+    ctx.lineTo(x + w, y);
+    if (tabs.right) {
+      ctx.lineTo(x + w, y + h / 2 - r);
+      ctx.arc(x + w, y + h / 2, r, -Math.PI / 2, Math.PI / 2, tabs.right < 0);
     }
-
-    if (tabs.bottom === 0) ctx.lineTo(x, y + h);
-    else {
-      ctx.lineTo(x + w * 0.62, y + h);
-      ctx.bezierCurveTo(x + w * 0.82, y + h + h * 0.18 * tabs.bottom, x + w * 0.82, y + h + h * 0.24 * tabs.bottom, x + w * 0.50, y + h + h * 0.24 * tabs.bottom);
-      ctx.bezierCurveTo(x + w * 0.18, y + h + h * 0.24 * tabs.bottom, x + w * 0.18, y + h + h * 0.18 * tabs.bottom, x + w * 0.38, y + h);
-      ctx.lineTo(x, y + h);
+    ctx.lineTo(x + w, y + h);
+    if (tabs.bottom) {
+      ctx.lineTo(x + w / 2 + r, y + h);
+      ctx.arc(x + w / 2, y + h, r, 0, Math.PI, tabs.bottom < 0);
     }
-
-    if (tabs.left === 0) ctx.lineTo(x, y);
-    else {
-      ctx.lineTo(x, y + h * 0.62);
-      ctx.bezierCurveTo(x - w * 0.18 * tabs.left, y + h * 0.82, x - w * 0.24 * tabs.left, y + h * 0.82, x - w * 0.24 * tabs.left, y + h * 0.50);
-      ctx.bezierCurveTo(x - w * 0.24 * tabs.left, y + h * 0.18, x - w * 0.18 * tabs.left, y + h * 0.18, x, y + h * 0.38);
-      ctx.lineTo(x, y);
+    ctx.lineTo(x, y + h);
+    if (tabs.left) {
+      ctx.lineTo(x, y + h / 2 + r);
+      ctx.arc(x, y + h / 2, r, Math.PI / 2, -Math.PI / 2, tabs.left < 0);
     }
     ctx.closePath();
   }
 
-  function drawCoverImage(ctx, img, slot, panX, panY, zoom) {
-    if (!img) return;
-    const scale = Math.max(slot.w / img.width, slot.h / img.height) * (zoom || 1);
-    const dw = img.width * scale, dh = img.height * scale;
-    const dx = slot.x + (slot.w - dw) / 2 + (panX || 0) * dw;
-    const dy = slot.y + (slot.h - dh) / 2 + (panY || 0) * dh;
-    ctx.drawImage(img, dx, dy, dw, dh);
+  function fillBackground(ctx, w, h, color) {
+    ctx.fillStyle = color || "#FFFFFF";
+    ctx.fillRect(0, 0, w, h);
   }
 
-  function text(ctx, value, x, y, size, options) {
-    options = options || {};
+  function label(ctx, value, x, y, size, opts) {
+    opts = opts || {};
     ctx.save();
-    ctx.font = `${options.weight || "normal"} ${size}px ${options.font || "Arial"}`;
-    ctx.textAlign = options.align || "left";
-    ctx.textBaseline = options.baseline || "alphabetic";
-    ctx.fillStyle = options.color || "#111111";
+    ctx.font = `${opts.italic ? "italic " : ""}${opts.weight || "normal"} ${size}px ${opts.font || "Arial, sans-serif"}`;
+    ctx.textAlign = opts.align || "left";
+    ctx.textBaseline = opts.baseline || "alphabetic";
+    ctx.fillStyle = opts.color || "#111111";
     ctx.fillText(value, x, y);
     ctx.restore();
   }
 
-  function draw(ctx, templateId, api) {
-    const w = api.width, h = api.height;
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, w, h);
+  function drawClock(ctx, api) {
+    fillBackground(ctx, 3240, 1350, "#FFFFFF");
+    const monthPositions = [
+      ["Janeiro", 540, 325, 54], ["Fev.", 720, 365, 24], ["Março", 860, 530, 54],
+      ["Abril", 925, 635, 54], ["Maio", 905, 850, 24], ["Junho", 755, 890, 54],
+      ["Julho", 675, 1025, 28], ["Ago.", 225, 880, 24], ["Setembro", 290, 755, 54],
+      ["Outubro", 195, 635, 54], ["Nov.", 110, 505, 24], ["Dezembro", 355, 435, 54]
+    ];
+    monthPositions.forEach((item) => label(ctx, item[0], item[1], item[2], item[3], { align: "center", baseline: "middle" }));
+    [
+      [148, 480, 168, 112], [702, 388, 168, 112], [742, 690, 190, 152],
+      [458, 925, 158, 122], [268, 832, 165, 112]
+    ].forEach((r, i) => api.photo(i, r[0], r[1], r[2], r[3]));
+    ctx.beginPath();
+    ctx.moveTo(535, 695); ctx.lineTo(788, 580);
+    ctx.moveTo(535, 695); ctx.lineTo(572, 912);
+    ctx.strokeStyle = "#111111"; ctx.lineWidth = 7; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(535, 695); ctx.lineTo(230, 560);
+    ctx.strokeStyle = "#C8232C"; ctx.lineWidth = 7; ctx.stroke();
+    ctx.beginPath(); ctx.arc(535, 695, 9, 0, Math.PI * 2); ctx.fillStyle = "#111111"; ctx.fill();
 
-    if (templateId === "clock") {
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(0, 0, w, h);
-      text(ctx, "Janeiro", 540, 325, 54, { align: "center", baseline: "middle", font: "Helvetica Neue, Arial, sans-serif" });
-      text(ctx, "Dezembro", 355, 435, 54, { align: "center", baseline: "middle", font: "Helvetica Neue, Arial, sans-serif" });
-      text(ctx, "Nov.", 110, 505, 24, { align: "center", baseline: "middle", font: "Helvetica Neue, Arial, sans-serif" });
-      text(ctx, "Outubro", 195, 635, 54, { align: "center", baseline: "middle", font: "Helvetica Neue, Arial, sans-serif" });
-      text(ctx, "Setembro", 290, 755, 54, { align: "center", baseline: "middle", font: "Helvetica Neue, Arial, sans-serif" });
-      text(ctx, "Ago.", 225, 880, 24, { align: "center", baseline: "middle", font: "Helvetica Neue, Arial, sans-serif" });
-      text(ctx, "Julho", 675, 1025, 28, { align: "center", baseline: "middle", font: "Helvetica Neue, Arial, sans-serif" });
-      text(ctx, "Junho", 755, 890, 54, { align: "center", baseline: "middle", font: "Helvetica Neue, Arial, sans-serif" });
-      text(ctx, "Maio", 905, 850, 24, { align: "center", baseline: "middle", font: "Helvetica Neue, Arial, sans-serif" });
-      text(ctx, "Abril", 925, 635, 54, { align: "center", baseline: "middle", font: "Helvetica Neue, Arial, sans-serif" });
-      text(ctx, "Março", 860, 530, 54, { align: "center", baseline: "middle", font: "Helvetica Neue, Arial, sans-serif" });
-      text(ctx, "Fev.", 720, 365, 24, { align: "center", baseline: "middle", font: "Helvetica Neue, Arial, sans-serif" });
+    const mural = [
+      [1162, 318, 158, 290, 1162, 636, "Jan."], [1465, 235, 255, 202, 1465, 465, "Fev."],
+      [1395, 568, 232, 188, 1510, 785, "Mar."], [1718, 648, 210, 195, 1718, 632, "Abr."],
+      [1918, 175, 168, 278, 2030, 480, "Maio"], [2072, 505, 175, 295, 2072, 828, "Jun."],
+      [2252, 250, 210, 170, 2252, 448, "Jul."], [2365, 648, 215, 182, 2365, 858, "Ago."],
+      [2528, 392, 185, 188, 2620, 608, "Set."], [2652, 865, 200, 325, 2810, 848, "Out."],
+      [2728, 188, 215, 188, 2895, 405, "Nov."], [2980, 465, 185, 155, 3072, 648, "Dez."]
+    ];
+    mural.forEach((item, i) => {
+      api.photo(i + 5, item[0], item[1], item[2], item[3]);
+      label(ctx, item[6], item[4], item[5], 27);
+    });
+    api.text(api.caption || "O fim de 2026", 3035, 1055, 30, { font: "sans", fill: "#111111" });
+  }
 
-      const slots = [
-        { x: 148, y: 480, w: 168, h: 112 }, { x: 702, y: 388, w: 168, h: 112 },
-        { x: 742, y: 690, w: 190, h: 152 }, { x: 458, y: 925, w: 158, h: 122 },
-        { x: 268, y: 832, w: 165, h: 112 }
-      ];
-      slots.forEach((slot, i) => api.photo(i, slot.x, slot.y, slot.w, slot.h, { mask: "rect" }));
-
-      ctx.beginPath(); ctx.moveTo(535, 695); ctx.lineTo(788, 580); ctx.moveTo(535, 695); ctx.lineTo(572, 912);
-      ctx.strokeStyle = "#111111"; ctx.lineWidth = 7; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(565, 708); ctx.quadraticCurveTo(550, 702, 535, 695); ctx.lineTo(230, 560);
-      ctx.strokeStyle = "#C8232C"; ctx.lineWidth = 7; ctx.stroke();
-      ctx.beginPath(); ctx.arc(535, 695, 9, 0, Math.PI * 2); ctx.fillStyle = "#111111"; ctx.fill();
-
-      const mural = [
-        { x: 1162, y: 318, w: 158, h: 290, tx: 1162, ty: 636, label: "Jan." },
-        { x: 1465, y: 235, w: 255, h: 202, tx: 1465, ty: 465, label: "Fev." },
-        { x: 1395, y: 568, w: 232, h: 188, tx: 1510, ty: 785, label: "Mar." },
-        { x: 1718, y: 648, w: 210, h: 195, tx: 1718, ty: 632, label: "Abr." },
-        { x: 1918, y: 175, w: 168, h: 278, tx: 2030, ty: 480, label: "Maio" },
-        { x: 2072, y: 505, w: 175, h: 295, tx: 2072, ty: 828, label: "Jun." },
-        { x: 2252, y: 250, w: 210, h: 170, tx: 2252, ty: 448, label: "Jul." },
-        { x: 2365, y: 648, w: 215, h: 182, tx: 2365, ty: 858, label: "Ago." },
-        { x: 2528, y: 392, w: 185, h: 188, tx: 2620, ty: 608, label: "Set." },
-        { x: 2652, y: 865, w: 200, h: 325, tx: 2810, ty: 848, label: "Out." },
-        { x: 2728, y: 188, w: 215, h: 188, tx: 2895, ty: 405, label: "Nov." },
-        { x: 2980, y: 465, w: 185, h: 155, tx: 3072, ty: 648, label: "Dez." }
-      ];
-      mural.forEach((slot, i) => {
-        api.photo(i + 5, slot.x, slot.y, slot.w, slot.h, { mask: "rect" });
-        text(ctx, slot.label, slot.tx, slot.ty, 28, { font: "Arial", align: "left", baseline: "alphabetic", color: "#111111" });
-      });
-      text(ctx, api.caption || "O fim de 2026", 3035, 1055, 30, { font: "Arial", align: "left", baseline: "alphabetic", color: "#111111" });
-      return;
-    }
-
-    if (templateId === "cutouts") {
-      api.photo(0, 0, 0, 1080, 1350, { mask: "rect" });
+  function drawCutouts(ctx, api) {
+    fillBackground(ctx, 1080, 1350, "#FFFFFF");
+    api.photo(0, 0, 0, 1080, 675);
+    api.photo(1, 0, 675, 1080, 675);
+    const points = [
+      [140, 145], [350, 145], [560, 145], [770, 145], [970, 150],
+      [230, 310], [450, 310], [670, 315], [890, 320],
+      [130, 520], [350, 520], [570, 520], [790, 520], [980, 520]
+    ];
+    const scale = api.decorScale || 1;
+    function reveal(slot, cx, cy, size) {
       ctx.save();
-      ctx.globalAlpha = api.decorOpacity ?? 1;
-      const pastel = api.background || "#E2D4F0";
-      const maskCanvas = document.createElement("canvas");
-      maskCanvas.width = 1080; maskCanvas.height = 608;
-      const maskCtx = maskCanvas.getContext("2d");
-      maskCtx.fillStyle = pastel; maskCtx.fillRect(0, 0, 1080, 608);
-      maskCtx.globalCompositeOperation = "destination-out";
-      const points = [[230,120],[460,145],[630,95],[745,130],[845,110],[225,225],[265,255],[670,215],[515,345],[555,375],[775,355],[795,425],[380,560],[610,585]];
-      points.forEach((point, i) => {
-        const size = ([45, 95][i % 2] + (i % 3) * 3) * (api.decorScale ?? 1);
-        if (api.shape === "heart") drawHeartPath(maskCtx, point[0], point[1], size);
-        else if (api.shape === "stamp") drawStampPath(maskCtx, point[0] - size / 2, point[1] - size / 2, size, size, 11, 8);
-        else drawStarPath(maskCtx, point[0], point[1], size);
-        maskCtx.fill();
-      });
-      ctx.drawImage(maskCanvas, 0, 0);
-
-      [[490,665],[355,760],[395,815],[210,865],[635,845],[535,925],[780,790]].forEach((point, i) => {
-        ctx.fillStyle = pastel;
-        ctx.save();
-        if (api.shape === "heart") drawHeartPath(ctx, point[0], point[1], (i % 2 ? 78 : 92) * (api.decorScale ?? 1));
-        else if (api.shape === "stamp") drawStampPath(ctx, point[0] - 48 * (api.decorScale ?? 1), point[1] - 48 * (api.decorScale ?? 1), 96 * (api.decorScale ?? 1), 96 * (api.decorScale ?? 1), 11, 8);
-        else drawStarPath(ctx, point[0], point[1], (i % 2 ? 55 : 68) * (api.decorScale ?? 1));
-        ctx.fill();
-        ctx.restore();
-      });
+      ctx.globalAlpha = api.decorOpacity;
+      if (api.shape === "heart") drawHeartPath(ctx, cx, cy, size);
+      else if (api.shape === "stamp") drawStampPath(ctx, cx - size / 2, cy - size / 2, size, size);
+      else drawStarPath(ctx, cx, cy, size / 2);
+      ctx.clip();
+      api.photo(slot, cx - size / 2, cy - size / 2, size, size);
       ctx.restore();
-      return;
     }
+    points.forEach((point, i) => {
+      const size = (i % 3 === 0 ? 94 : 76) * scale;
+      reveal(1, point[0], point[1], size);
+      reveal(0, point[0], point[1] + 675, size);
+    });
+  }
 
-    if (templateId === "polaroids") {
-      const frames = [
-        { x: 150, color: "#4374C8" }, { x: 905, color: "#F39C24" },
-        { x: 1660, color: "#B558C9" }, { x: 2415, color: "#38B2AC" }
-      ];
-      frames.forEach((frame, i) => {
+  function drawPolaroids(ctx, api) {
+    fillBackground(ctx, 3240, 1350, "#FFFFFF");
+    [
+      [150, "#4374C8"], [905, "#F39C24"], [1660, "#B558C9"], [2415, "#38B2AC"]
+    ].forEach((frame, i) => {
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.16)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 9;
+      ctx.fillStyle = frame[1]; ctx.fillRect(frame[0], 162, 670, 1050);
+      ctx.restore();
+      api.photo(i, frame[0] + 46, 208, 578, 805);
+    });
+  }
+
+  function drawPuzzle(ctx, api) {
+    fillBackground(ctx, 1080, 1350, "#FFFFFF");
+    api.photo(0, 0, 620, 1080, 730);
+    const cw = 216, ch = 182.5;
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 5; col++) {
+        const x = col * cw, y = 620 + row * ch;
+        const parity = (row + col) % 2 ? 1 : -1;
+        const tabs = { top: row ? -parity : 0, right: col < 4 ? parity : 0, bottom: row < 3 ? parity : 0, left: col ? -parity : 0 };
         ctx.save();
-        ctx.shadowColor = "rgba(0,0,0,0.16)";
-        ctx.shadowBlur = 28;
-        ctx.shadowOffsetY = 12;
-        ctx.fillStyle = frame.color;
-        ctx.fillRect(frame.x, 162, 670, 1050);
-        ctx.restore();
-        api.photo(i, frame.x + 46, 208, 578, 805, { mask: "rect" });
-      });
-      return;
-    }
-
-    if (templateId === "puzzle") {
-      api.photo(0, 0, 620, 1080, 730, { mask: "rect" });
-      const cw = 216, ch = 182.5;
-      for (let row = 0; row < 4; row++) {
-        for (let col = 0; col < 5; col++) {
-          const x = col * cw, y = 620 + row * ch;
-          const tabs = { top: row === 0 ? 0 : (col + row) % 2 ? -1 : 1, right: col === 4 ? 0 : (col + row) % 2 ? 1 : -1, bottom: row === 3 ? 0 : (col + row) % 2 ? -1 : 1, left: col === 0 ? 0 : (col + row) % 2 ? -1 : 1 };
-          ctx.save();
-          drawPuzzlePiecePath(ctx, x, y, cw, ch, tabs);
-          ctx.clip();
-          ctx.drawImage(ctx.canvas, x, y, cw, ch, x, y, cw, ch);
-          ctx.restore();
-          ctx.save();
-          drawPuzzlePiecePath(ctx, x, y, cw, ch, tabs);
+        drawPuzzlePiecePath(ctx, x, y, cw, ch, tabs);
+        if (col >= 1 && col <= 3 && row >= 1 && row <= 2) {
+          ctx.fillStyle = "#FFFFFF"; ctx.fill();
+        } else {
           ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 3; ctx.stroke();
-          ctx.restore();
-          if (col >= 1 && col <= 3 && row >= 1 && row <= 2) {
-            ctx.fillStyle = "#FFFFFF";
-            ctx.fillRect(x, y, cw, ch);
-          }
         }
-      }
-
-      const block = { x: 310, y: 65, w: 460, h: 430 };
-      const tabsForPiece = { top: 1, right: 1, bottom: -1, left: -1 };
-      for (let row = 0; row < 2; row++) {
-        for (let col = 0; col < 3; col++) {
-          const pw = block.w / 3, ph = block.h / 2;
-          const px = block.x + col * pw, py = block.y + row * ph;
-          ctx.save();
-          ctx.shadowColor = "rgba(0,0,0,0.14)";
-          ctx.shadowBlur = 12;
-          ctx.shadowOffsetY = 5;
-          drawPuzzlePiecePath(ctx, px, py, pw, ph, tabsForPiece);
-          ctx.clip();
-          api.photo(0, px - col * pw, py - row * ph, block.w, block.h, { mask: "rect" });
-          ctx.restore();
-        }
-      }
-
-      const loose = [
-        { x: 110, y: 75, angle: -15, sx: 0.05, sy: 0.08 },
-        { x: 25, y: 285, angle: 12, sx: 0.18, sy: 0.30 },
-        { x: 115, y: 445, angle: -8, sx: 0.42, sy: 0.12 },
-        { x: 825, y: 145, angle: 18, sx: 0.68, sy: 0.20 }
-      ];
-      loose.forEach((piece) => {
-        ctx.save();
-        ctx.translate(piece.x + 100, piece.y + 90);
-        ctx.rotate(piece.angle * Math.PI / 180);
-        drawPuzzlePiecePath(ctx, -100, -90, 200, 180, tabsForPiece);
-        ctx.clip();
-        api.photoFragment ? api.photoFragment(0, piece.sx, piece.sy, 0.28, 0.22, -100, -90, 200, 180, { mask: "rect" }) : api.photo(0, -100, -90, 200, 180, { mask: "rect" });
         ctx.restore();
-      });
-      return;
+      }
     }
 
-    if (templateId === "stamps") {
-      ctx.fillStyle = "#F6F5F0";
-      ctx.fillRect(0, 0, 1080, 1350);
-      text(ctx, api.headline || "photo stamp log", 62, 215, 34, { font: "Helvetica Neue, Arial, sans-serif", color: "#222222" });
-      const startX = 62, startY = 255, wSlot = 296, hSlot = 264, gapX = 34, gapY = 52;
-      for (let i = 0; i < 9; i++) {
-        const col = i % 3, row = Math.floor(i / 3);
-        const sx = startX + col * (wSlot + gapX), sy = startY + row * (hSlot + gapY);
+    const crop = api.photoFrameCrop(0, 1080, 730, 1080 / 730);
+    const block = { x: 308, y: 80, w: 464, h: 435 }, pw = block.w / 3, ph = block.h / 2;
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 3; col++) {
+        const x = block.x + col * pw, y = block.y + row * ph;
+        const tabs = { top: row ? -1 : 0, right: col < 2 ? 1 : 0, bottom: row ? 0 : 1, left: col ? -1 : 0 };
         ctx.save();
-        drawStampPath(ctx, sx, sy, wSlot, hSlot, 11, 8);
-        ctx.clip();
-        api.photo(i, sx, sy, wSlot, hSlot, { mask: "rect" });
+        ctx.shadowColor = "rgba(0,0,0,.12)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+        drawPuzzlePiecePath(ctx, x, y, pw, ph, tabs); ctx.clip();
+        api.photoFragment(0, crop.x + crop.w * col / 3, crop.y + crop.h * row / 2,
+          crop.w / 3, crop.h / 2, x, y, pw, ph);
         ctx.restore();
-        text(ctx, String(i + 1).padStart(2, "0"), sx + wSlot, sy + 288, 20, { font: "monospace", align: "right", color: "#777777" });
       }
-      return;
     }
+    [
+      { x: 85, y: 75, angle: -15, sx: .05, sy: .08 },
+      { x: 25, y: 270, angle: 12, sx: .18, sy: .30 },
+      { x: 105, y: 430, angle: -8, sx: .42, sy: .12 },
+      { x: 830, y: 150, angle: 18, sx: .68, sy: .20 }
+    ].forEach((piece) => {
+      ctx.save();
+      ctx.translate(piece.x + 100, piece.y + 90); ctx.rotate(piece.angle * Math.PI / 180);
+      ctx.shadowColor = "rgba(0,0,0,.12)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 4;
+      drawPuzzlePiecePath(ctx, -100, -90, 200, 180, { top: 1, right: 1, bottom: -1, left: -1 });
+      ctx.clip();
+      api.photoFragment(0, crop.x + piece.sx * crop.w, crop.y + piece.sy * crop.h,
+        .28 * crop.w, .22 * crop.h, -100, -90, 200, 180);
+      ctx.restore();
+    });
+  }
 
-    if (templateId === "editorial") {
-      const slots = [
-        { x: 205, y: 255, w: 725, h: 730, tx: 205, ty: 1020, label: "(01)", align: "left" },
-        { x: 1005, y: 255, w: 465, h: 345, tx: 1470, ty: 235, label: "(03)", align: "right" },
-        { x: 1005, y: 640, w: 465, h: 345, tx: 1005, ty: 1020, label: "(02)", align: "left" },
-        { x: 1545, y: 255, w: 505, h: 785, tx: 1545, ty: 1075, label: "(04)", align: "left" },
-        { x: 2125, y: 255, w: 270, h: 730, tx: null, ty: null, label: null },
-        { x: 2440, y: 255, w: 595, h: 345, tx: 3035, ty: 235, label: "(06)", align: "right" },
-        { x: 2440, y: 640, w: 595, h: 345, tx: 2440, ty: 1020, label: "(05)", align: "left" }
-      ];
-      slots.forEach((slot, i) => {
-        api.photo(i, slot.x, slot.y, slot.w, slot.h, { mask: "rect" });
-        if (slot.label) text(ctx, slot.label, slot.tx, slot.ty, 22, { font: "Courier New, monospace", align: slot.align, color: "#444444" });
-      });
-      return;
-    }
-
-    if (templateId === "highlight") {
-      for (let i = 0; i < 3; i++) {
-        const baseX = i * 1080;
-        api.photo(i, baseX, 620, 1080, 565, { mask: "rect" });
-        const holes = [
-          { x: 86, y: 742 },
-          { x: 1080 + 372, y: 795 },
-          { x: 2160 + 658, y: 730 }
-        ];
-        ctx.save();
-        drawStampPath(ctx, holes[i].x, holes[i].y, 335, 270, 11);
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fill();
-        ctx.restore();
-
-        const stamps = [
-          { x: 86, y: 270, align: "right", tx: 1015, ty1: 472, ty2: 512, title: "#SUMMER", sub: "a distant glimpse of the sea" },
-          { x: 1080 + 372, y: 230, align: "center", tx: 1620, ty1: 195, ty2: 545, title: "#SUMMER", sub: "a quiet little escape by the coast" },
-          { x: 2160 + 658, y: 270, align: "left", tx: 2215, ty1: 278, ty2: 318, title: "#SUMMER", sub: "between the sea and stillness" }
-        ];
-        const stamp = stamps[i];
-        ctx.save();
-        drawStampPath(ctx, stamp.x, stamp.y, 335, 270, 11);
-        ctx.clip();
-        ctx.filter = "grayscale(100%) contrast(115%)";
-        api.photo(i, stamp.x, stamp.y, 335, 270, { mask: "rect" });
-        ctx.restore();
-        ctx.filter = "none";
-        text(ctx, stamp.title, stamp.tx, stamp.ty1, 26, { font: "Arial", weight: "bold", align: stamp.align, color: "#111111" });
-        text(ctx, stamp.sub, stamp.tx, stamp.ty2, 24, { font: "Arial", align: stamp.align, color: "#333333" });
-      }
-      return;
-    }
-
-    for (let i = 0; i < api.count; i++) {
-      const x = i * 1000;
-      api.photo(i, x + 58, 58, 884, h - 116, { mask: "rect" });
-      text(ctx, String(i + 1).padStart(2, "0"), x + 70, h - 74, 16, { font: "monospace", weight: "bold", color: "#111111" });
-      if (i === 0) text(ctx, api.headline, x + 70, 105, 35, { font: "Arial", color: "#111111" });
+  function drawStamps(ctx, api) {
+    fillBackground(ctx, 1080, 1350, "#F6F5F0");
+    api.text(api.headline || "photo stamp log", 62, 215, 34, { font: "sans", fill: "#222222" });
+    const x0 = 62, y0 = 255, w = 296, h = 264, gapX = 34, gapY = 52;
+    for (let i = 0; i < 9; i++) {
+      const x = x0 + (i % 3) * (w + gapX), y = y0 + Math.floor(i / 3) * (h + gapY);
+      ctx.save(); drawStampPath(ctx, x, y, w, h); ctx.clip();
+      api.photo(i, x, y, w, h); ctx.restore();
+      label(ctx, String(i + 1).padStart(2, "0"), x + w, y + 288, 20, { font: "monospace", align: "right", color: "#777777" });
     }
   }
 
-  window.DumpTemplates = {
-    templates,
-    draw,
-    drawStampPath,
-    drawPuzzlePiecePath,
-    drawStarPath,
-    drawHeartPath,
-    drawCoverImage
-  };
+  function drawEditorial(ctx, api) {
+    fillBackground(ctx, 3240, 1350, "#FFFFFF");
+    [
+      [205, 255, 725, 730, 205, 1020, "(01)", "left"],
+      [1005, 255, 465, 345, 1470, 235, "(02)", "right"],
+      [1005, 640, 465, 345, 1005, 1020, "(03)", "left"],
+      [1545, 255, 505, 785, 1545, 1075, "(04)", "left"],
+      [2125, 255, 270, 730, 0, 0, "", "left"],
+      [2440, 255, 595, 345, 3035, 235, "(05)", "right"],
+      [2440, 640, 595, 345, 2440, 1020, "(06)", "left"]
+    ].forEach((s, i) => {
+      api.photo(i, s[0], s[1], s[2], s[3]);
+      if (s[6]) label(ctx, s[6], s[4], s[5], 22, { font: "Courier New, monospace", align: s[7], color: "#444444" });
+    });
+  }
+
+  function drawHighlight(ctx, api) {
+    fillBackground(ctx, 3240, 1350, "#FFFFFF");
+    const defaults = [
+      { x: 86, y: 270, align: "right", tx: 1015, ty1: 472, ty2: 512 },
+      { x: 1452, y: 230, align: "center", tx: 1620, ty1: 195, ty2: 545 },
+      { x: 2818, y: 270, align: "left", tx: 2215, ty1: 278, ty2: 318 }
+    ];
+    for (let i = 0; i < 3; i++) {
+      const baseX = i * 1080, stamp = defaults[i];
+      api.photo(i, baseX, 620, 1080, 565);
+      drawStampPath(ctx, baseX + (i === 0 ? 86 : i === 1 ? 372 : 658), i === 0 ? 742 : i === 1 ? 795 : 730, 335, 270, 11, 8);
+      ctx.fillStyle = "#FFFFFF"; ctx.fill();
+      const crop = api.photoFrameCrop(i, 1080, 565, 335 / 270);
+      ctx.save(); drawStampPath(ctx, stamp.x, stamp.y, 335, 270, 11, 8); ctx.clip();
+      api.photoFragment(i, crop.x, crop.y, crop.w, crop.h, stamp.x, stamp.y, 335, 270,
+        { filter: "grayscale(100%) contrast(115%)" });
+      ctx.restore();
+      api.text(api.headline || "#SUMMER", stamp.tx, stamp.ty1, 26, { font: "sans", weight: "bold", align: stamp.align, fill: "#111111" });
+      api.text(api.caption || "a distant glimpse of the sea", stamp.tx, stamp.ty2, 20, { font: "sans", align: stamp.align, fill: "#333333" });
+    }
+  }
+
+  function drawArtspace(ctx, api) {
+    fillBackground(ctx, 1080, 1350, "#FFFFFF");
+    [
+      [222, 248, 382, 215], [622, 132, 280, 331], [156, 480, 185, 266],
+      [358, 480, 388, 416], [764, 480, 156, 236], [78, 764, 263, 132],
+      [764, 734, 204, 162], [212, 914, 292, 284], [522, 914, 368, 212]
+    ].forEach((r, i) => api.photo(i, r[0], r[1], r[2], r[3]));
+    label(ctx, "Artspace", 888, 1165, 45, { font: "'Instrument Serif', Georgia, serif", weight: "bold", italic: true, align: "right" });
+  }
+
+  function drawHeart(ctx, api) {
+    fillBackground(ctx, 1080, 1350, "#FFFFFF");
+    [
+      [184, 295, 126, 126], [338, 295, 126, 126], [622, 295, 282, 282],
+      [38, 438, 126, 126], [184, 438, 280, 280], [482, 452, 122, 126],
+      [922, 452, 122, 126], [38, 592, 126, 126], [482, 592, 122, 126],
+      [622, 592, 282, 282], [922, 592, 122, 126], [184, 734, 126, 126],
+      [326, 734, 278, 278], [622, 890, 124, 124], [482, 1030, 122, 126]
+    ].forEach((r, i) => api.photo(i, r[0], r[1], r[2], r[3]));
+  }
+
+  function drawFree(ctx, api) {
+    fillBackground(ctx, api.width, api.height, api.background || "#FFFFFF");
+    for (let i = 0; i < api.count; i++) {
+      const x = i * 1080;
+      api.photo(i, x + 58, 58, 964, api.height - 116);
+      label(ctx, String(i + 1).padStart(2, "0"), x + 74, api.height - 74, 16, { font: "monospace", weight: "bold" });
+      if (i === 0 && api.headline) api.text(api.headline, x + 76, 112, 35);
+    }
+  }
+
+  function draw(ctx, templateId, api) {
+    if (templateId === "clock") return drawClock(ctx, api);
+    if (templateId === "cutouts") return drawCutouts(ctx, api);
+    if (templateId === "polaroids") return drawPolaroids(ctx, api);
+    if (templateId === "puzzle") return drawPuzzle(ctx, api);
+    if (templateId === "stamps") return drawStamps(ctx, api);
+    if (templateId === "editorial") return drawEditorial(ctx, api);
+    if (templateId === "highlight") return drawHighlight(ctx, api);
+    if (templateId === "artspace") return drawArtspace(ctx, api);
+    if (templateId === "heart") return drawHeart(ctx, api);
+    drawFree(ctx, api);
+  }
+
+  function preview(canvas, templateId) {
+    const ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+    const fills = ["#e9d9d1", "#c8ded8", "#f0c7d5", "#d8cff0", "#ecd9aa", "#b8d5e6", "#e7c1a5", "#dfd2c8", "#d8c3d9"];
+    ctx.fillStyle = templateId === "stamps" ? "#f6f5f0" : "#fff";
+    ctx.fillRect(0, 0, w, h);
+    function block(x, y, bw, bh, i) { ctx.fillStyle = fills[i % fills.length]; ctx.fillRect(x, y, bw, bh); }
+    function scaledBlocks(rects, sourceW) {
+      rects.forEach((r, i) => block(r[0] * w / sourceW, r[1] * h / 1350, r[2] * w / sourceW, r[3] * h / 1350, i));
+    }
+    if (templateId === "clock") {
+      const slots = [[148,480,168,112],[702,388,168,112],[742,690,190,152],[458,925,158,122],[268,832,165,112],
+        [1162,318,158,290],[1465,235,255,202],[1395,568,232,188],[1718,648,210,195],[1918,175,168,278],
+        [2072,505,175,295],[2252,250,210,170],[2365,648,215,182],[2528,392,185,188],[2652,865,200,325],
+        [2728,188,215,188],[2980,465,185,155]];
+      scaledBlocks(slots, 3240);
+      ctx.strokeStyle = "#171717"; ctx.lineWidth = 1; ctx.beginPath();
+      ctx.moveTo(535*w/3240,695*h/1350);ctx.lineTo(788*w/3240,580*h/1350);
+      ctx.moveTo(535*w/3240,695*h/1350);ctx.lineTo(572*w/3240,912*h/1350);ctx.stroke();
+    } else if (templateId === "cutouts") {
+      block(0, 0, w, h / 2, 1); block(0, h / 2, w, h / 2, 2);
+      for (let i = 0; i < 5; i++) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(w*(.13+i*.18), h*.28, 4, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.arc(w*(.13+i*.18), h*.74, 4, 0, Math.PI*2); ctx.fill(); }
+    } else if (templateId === "polaroids") {
+      [[150,"#4374C8"],[905,"#F39C24"],[1660,"#B558C9"],[2415,"#38B2AC"]].forEach((f)=>{
+        const x=f[0]*w/3240,y=162*h/1350,fw=670*w/3240,fh=1050*h/1350;
+        ctx.fillStyle=f[1];ctx.fillRect(x,y,fw,fh);ctx.fillStyle="#fff";
+        ctx.fillRect(x+46*w/3240,y+46*h/1350,578*w/3240,805*h/1350);
+      });
+    } else if (templateId === "puzzle") {
+      block(0,620*h/1350,w,730*h/1350,1);ctx.fillStyle="#fff";
+      for(let row=1;row<=2;row++)for(let col=1;col<=3;col++)ctx.fillRect(col*216*w/1080,(620+row*182.5)*h/1350,216*w/1080,182.5*h/1350);
+      ctx.strokeStyle="#fff";ctx.lineWidth=1;
+      for(let x=1;x<5;x++){ctx.beginPath();ctx.moveTo(w*x/5,620*h/1350);ctx.lineTo(w*x/5,h);ctx.stroke();}
+      for(let y=1;y<4;y++){ctx.beginPath();ctx.moveTo(0,(620+y*182.5)*h/1350);ctx.lineTo(w,(620+y*182.5)*h/1350);ctx.stroke();}
+      ctx.fillStyle="#fff";ctx.fillRect(308*w/1080,80*h/1350,464*w/1080,435*h/1350);
+      [[85,75],[25,270],[105,430],[830,150]].forEach((p,i)=>block(p[0]*w/1080,p[1]*h/1350,200*w/1080,180*h/1350,i+2));
+    } else if (templateId === "stamps") {
+      const rects=Array.from({length:9},(_,i)=>[62+(i%3)*330,255+Math.floor(i/3)*316,296,264]);scaledBlocks(rects,1080);
+    } else if (templateId === "editorial") {
+      scaledBlocks([[205,255,725,730],[1005,255,465,345],[1005,640,465,345],[1545,255,505,785],[2125,255,270,730],[2440,255,595,345],[2440,640,595,345]],3240);
+    } else if (templateId === "highlight") {
+      for(let i=0;i<3;i++){const x=i*1080;block(x*w/3240,620*h/1350,1080*w/3240,565*h/1350,i+1);ctx.fillStyle="#fff";ctx.fillRect((x+86)*w/3240,742*h/1350,335*w/3240,270*h/1350);block((x+86)*w/3240,270*h/1350,335*w/3240,270*h/1350,i+4);}
+    } else if (templateId === "artspace") {
+      scaledBlocks([[222,248,382,215],[622,132,280,331],[156,480,185,266],[358,480,388,416],[764,480,156,236],[78,764,263,132],[764,734,204,162],[212,914,292,284],[522,914,368,212]],1080);
+    } else if (templateId === "heart") {
+      scaledBlocks([[184,295,126,126],[338,295,126,126],[622,295,282,282],[38,438,126,126],[184,438,280,280],[482,452,122,126],[922,452,122,126],[38,592,126,126],[482,592,122,126],[622,592,282,282],[922,592,122,126],[184,734,126,126],[326,734,278,278],[622,890,124,124],[482,1030,122,126]],1080);
+    } else {
+      for(let i=0;i<3;i++) block(w*i/3+3,4,w/3-6,h-8,i);
+    }
+  }
+
+  window.DumpTemplates = { templates, draw, preview, drawStampPath, drawPuzzlePiecePath, drawStarPath, drawHeartPath };
 })();
