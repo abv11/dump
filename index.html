@@ -1,11 +1,10 @@
 <!doctype html>
 <html lang="pt-BR">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf7f5">
-  <meta name="description" content="Crie e fatie carrosséis contínuos para o Instagram.">
+  <meta name="description" content="um estúdio de carrossel pra juntar os pedaços.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,229 +12,173 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
-  <title>dump! — estúdio de carrosséis</title>
-  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>dump! · estúdio de carrossel</title>
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="dump! início">dump<span>!</span></a>
-    <p>um estúdio pra juntar os pedaços</p>
-    <span class="topbar-stamp">feito pra postar ↗</span>
+    <a class="brand" href="#" aria-label="dump! início">dump!</a>
+    <span class="brand-divider" aria-hidden="true">·</span>
+    <p>estúdio de carrossel</p>
+    <span class="local-badge"><span></span> tudo no seu dispositivo</span>
   </header>
 
   <main>
-    <section class="intro">
-      <p class="eyebrow">SEU PRÓXIMO PHOTO DUMP</p>
-      <h1>Ideia boa<br><span>não cabe</span> num post.</h1>
-      <p class="intro-copy">Monte, brinque e fatie seu carrossel. Tudo fica por aqui, no seu navegador.</p>
-    </section>
-
-    <nav class="tabs" aria-label="Modos de criação">
-      <button class="tab active" data-mode="studio">01 / Estúdio de modelos</button>
-      <button class="tab" data-mode="slicer">02 / Fatiador rápido</button>
-      <button class="tab" data-mode="dump">03 / Montador de dumps</button>
+    <nav class="tabs" aria-label="modos de criação">
+      <button class="tab active" data-mode="studio" type="button"><span>01</span> modelos</button>
+      <button class="tab" data-mode="slicer" type="button"><span>02</span> fatiador</button>
+      <button class="tab" data-mode="dump" type="button"><span>03</span> juntar fotos</button>
     </nav>
 
-    <section id="studio-panel" class="workspace">
+    <section id="studio-panel" class="workspace studio-workspace">
       <aside class="sidebar">
         <div class="section-heading">
-          <span class="eyebrow">ESCOLHE UM COMEÇO</span>
-          <span class="tiny-number">01—08</span>
+          <div><span class="eyebrow">comece por aqui</span><h1>escolha um modelo<span>✳</span></h1></div>
+          <span class="tiny-number">10 opções</span>
         </div>
-        <div id="template-list" class="template-list" aria-label="Modelos"></div>
+        <div id="template-list" class="template-list" aria-label="modelos"></div>
         <div class="controls">
-          <label class="control-label" for="slide-count">Lâminas <span>01</span></label>
-          <select id="slide-count">
-            <option value="1">1 lâmina</option>
-            <option value="2">2 lâminas</option>
-            <option value="3" selected>3 lâminas</option>
-            <option value="4">4 lâminas</option>
-          </select>
-          <label class="control-label" for="aspect-ratio">Formato <span>02</span></label>
-          <select id="aspect-ratio">
-            <option value="portrait" selected>4:5 · retrato</option>
-            <option value="square">1:1 · quadrado</option>
-          </select>
-          <label class="control-label" for="background-color">Cor de fundo <span>03</span></label>
-          <div class="color-control"><input id="background-color" type="color" value="#faf7f5"><span>muda o clima</span>
+          <div class="free-only"><label class="control-label" for="slide-count">lâminas</label>
+            <select id="slide-count"><option value="1">1 lâmina</option><option value="2">2 lâminas</option><option value="3" selected>3 lâminas</option><option value="4">4 lâminas</option></select>
           </div>
-          <label class="control-label" for="shape-select">Forma dos recortes <span>04</span></label>
-          <select id="shape-select">
-            <option value="star">Estrelas</option>
-            <option value="heart">Corações</option>
-            <option value="stamp">Selos postais</option>
-          </select>
-          <label class="check-control"><input id="feed-guides" type="checkbox"> prévia da grade 3:4</label>
-          <details class="advanced-controls">
-            <summary>Personalização avançada</summary>
-            <label class="control-label" for="decor-opacity">Elementos decorativos <span>opacidade</span></label>
-            <input id="decor-opacity" type="range" min="0" max="100" step="1" value="100">
-            <label class="control-label" for="decor-scale">Tamanho dos elementos <span>escala</span></label>
+          <div class="free-only"><label class="control-label" for="aspect-ratio">formato</label>
+            <select id="aspect-ratio"><option value="portrait" selected>4:5 · retrato</option><option value="square">1:1 · quadrado</option></select>
+          </div>
+          <div class="cutout-controls" hidden>
+            <label class="control-label" for="shape-select">forma dos recortes</label>
+            <select id="shape-select">
+              <option value="star">estrelas</option>
+              <option value="heart">corações</option>
+              <option value="stamp">selos</option>
+            </select>
+            <label class="control-label" for="decor-scale">tamanho dos elementos <span id="decor-scale-value">100%</span></label>
             <input id="decor-scale" type="range" min="50" max="180" step="5" value="100">
-            <button id="reset-decoration" class="secondary-button" type="button">Restaurar elementos</button>
+            <input id="decor-opacity" type="range" min="0" max="100" step="1" value="100" aria-label="opacidade dos recortes">
+            <button id="reset-decoration" class="text-button" type="button">restaurar elementos</button>
+          </div>
+          <label class="check-control"><input id="feed-guides" type="checkbox"> prévia de corte 3:4</label>
+          <details class="advanced-controls">
+            <summary>ajustes de tela</summary>
+            <label class="control-label" for="background-color">cor de fundo</label>
+            <input id="background-color" type="color" value="#ffffff">
           </details>
         </div>
       </aside>
 
       <div class="editor">
         <div class="editor-head">
-          <div><span class="eyebrow">PRANCHETA PANORÂMICA</span>
-            <h2 id="current-template-title">Livre</h2>
-          </div>
-          <span class="drag-hint">arraste a foto pra ajustar ↔</span>
+          <div><span class="eyebrow">sua prancheta</span><h2 id="current-template-title">livre</h2></div>
+          <span class="drag-hint">arraste pra ajustar ↔</span>
         </div>
-        <div class="canvas-shell" id="studio-shell">
-          <canvas id="studio-canvas" aria-label="Prancheta do carrossel"></canvas>
-        </div>
-        <div class="canvas-caption"><span>← deslize pra ver tudo →</span><span id="canvas-dimensions">3 lâminas ·
-            4:5</span></div>
+        <div class="canvas-shell" id="studio-shell"><canvas id="studio-canvas" aria-label="prancheta do carrossel"></canvas></div>
+        <div class="canvas-caption"><span>← deslize pra ver tudo →</span><span id="canvas-dimensions">3 lâminas · 4:5</span></div>
 
+        <div class="tool-tabs" role="tablist" aria-label="ferramentas do estúdio">
+          <button class="tool-tab active" type="button" data-tool="photos">fotos</button>
+          <button class="tool-tab" type="button" data-tool="text">texto & overlay</button>
+          <button class="tool-tab" type="button" data-tool="adjust">ajustes</button>
+        </div>
         <div class="tool-panels">
-          <section class="tool-card">
-            <div class="tool-card-title"><span>01</span>
-              <h3>Suas fotos</h3>
-            </div>
-            <p class="tool-note">Toque num espaço pra escolher uma foto. Arraste pra enquadrar.</p>
+          <section class="tool-card tool-panel active" data-panel="photos">
+            <div class="tool-card-title"><span>01</span><h3>suas fotos</h3></div>
+            <p class="tool-note">toque no espaço pra por foto. arraste pra enquadrar.</p>
             <div id="photo-slots" class="photo-slots"></div>
-            <label class="upload-button">＋ Importar overlay PNG<input id="overlay-input" type="file"
-                accept="image/png"></label>
-            <span id="overlay-status" class="inline-status">nenhum overlay por enquanto</span>
           </section>
-          <section class="tool-card">
-            <div class="tool-card-title"><span>02</span>
-              <h3>Palavras também colam</h3>
-            </div>
-            <label class="field-label" for="headline-input">Título</label>
+          <section class="tool-card tool-panel" data-panel="text" hidden>
+            <div class="tool-card-title"><span>02</span><h3>texto & overlay</h3></div>
+            <label class="field-label" for="headline-input">título</label>
             <input id="headline-input" type="text" maxlength="70" value="meu pequeno caos">
-            <label class="field-label" for="caption-input">Legenda na arte</label>
+            <label class="field-label" for="caption-input">legenda na arte</label>
             <input id="caption-input" type="text" maxlength="100" value="um ano em pedaços">
-            <label class="field-label" for="font-select">Fonte</label>
+            <label class="field-label" for="font-select">fonte</label>
             <select id="font-select">
-              <option value="serif">Serifada</option>
-              <option value="sans">Sem serifa</option>
-              <option value="script">Cursiva</option>
+              <option value="serif">serifada</option><option value="sans">sem serifa</option><option value="script">cursiva</option>
             </select>
-            <button id="add-text" class="secondary-button">＋ Adicionar texto livre</button>
+            <button id="add-text" class="secondary-button" type="button">＋ adicionar texto</button>
+            <label class="upload-button">＋ importar overlay .png<input id="overlay-input" type="file" accept="image/png"></label>
+            <span id="overlay-status" class="inline-status">nenhum overlay</span>
             <div id="text-layers" class="text-layers"></div>
           </section>
-        </div>
-        <div class="zoom-row">
-          <label for="zoom-slider">Zoom da foto selecionada</label>
-          <div class="zoom-tools">
-            <input id="zoom-slider" type="range" min="1" max="3" step="0.01" value="1">
-            <div class="nudge-buttons" aria-label="Mover foto selecionada em passos de 2 pixels">
-              <button type="button" class="nudge-button" data-nudge="0,-2" aria-label="Mover para cima">↑</button>
-              <button type="button" class="nudge-button" data-nudge="-2,0" aria-label="Mover para a esquerda">←</button>
-              <button type="button" class="nudge-button" data-nudge="0,2" aria-label="Mover para baixo">↓</button>
-              <button type="button" class="nudge-button" data-nudge="2,0" aria-label="Mover para a direita">→</button>
+          <section class="tool-card tool-panel" data-panel="adjust" hidden>
+            <div class="tool-card-title"><span>03</span><h3>ajuste fino</h3></div>
+            <div class="zoom-row">
+              <label for="zoom-slider">tamanho da foto</label>
+              <div class="zoom-tools">
+                <input id="zoom-slider" type="range" min="1" max="3" step="0.01" value="1">
+                <div class="nudge-buttons" aria-label="ajustar posição em 2 pixels">
+                  <button type="button" class="nudge-button" data-nudge="0,-2" aria-label="mover pra cima">↑</button>
+                  <button type="button" class="nudge-button" data-nudge="-2,0" aria-label="mover pra esquerda">←</button>
+                  <button type="button" class="nudge-button" data-nudge="0,2" aria-label="mover pra baixo">↓</button>
+                  <button type="button" class="nudge-button" data-nudge="2,0" aria-label="mover pra direita">→</button>
+                </div>
+              </div>
+              <span id="zoom-value">1.0×</span>
             </div>
-          </div>
-          <span id="zoom-value">1.0×</span>
+          </section>
         </div>
         <div class="export-row">
-          <button id="save-slices" class="primary-button">Salvar fatiado <span>↘</span></button>
-          <button id="save-zip" class="secondary-button">Baixar .zip</button>
-          <button id="save-whole" class="secondary-button">Salvar inteiro ↗</button>
-          <button id="clear-project" class="clear-button">Limpar tudo</button>
+          <button id="save-slices" class="primary-button" type="button">salvar fatiado <span>↘</span></button>
+          <button id="save-zip" class="secondary-button" type="button">baixar .zip</button>
+          <button id="save-whole" class="secondary-button" type="button">salvar inteiro</button>
+          <button id="clear-project" class="clear-button" type="button">limpar</button>
         </div>
         <p id="export-status" class="export-status" aria-live="polite"></p>
         <p id="autosave-status" class="autosave-status" aria-live="polite">salvamento automático ativo</p>
       </div>
     </section>
 
-    <section id="slicer-panel" class="workspace slicer-workspace" hidden>
-      <div class="slicer-intro">
-        <div><span class="eyebrow">SEM TEMPLATE, SEM DRAMA</span>
-          <h2>Fatiador rápido</h2>
-        </div>
-        <p>Uma imagem pronta, algumas lâminas e pronto: carrossel contínuo.</p>
-      </div>
+    <section id="slicer-panel" class="workspace single-workspace" hidden>
+      <div class="panel-heading"><div><span class="eyebrow">corte rápido</span><h2>fatiador</h2></div><p>uma imagem panorâmica, várias lâminas.</p></div>
       <div class="slicer-controls">
-        <label class="upload-button">＋ Escolher imagem<input id="slicer-input" type="file" accept="image/*"></label>
-        <label class="compact-label">Lâminas
-          <select id="slicer-count">
-            <option>2</option>
-            <option selected>3</option>
-            <option>4</option>
-          </select>
-        </label>
-        <label class="compact-label">Formato
-          <select id="slicer-ratio">
-            <option value="portrait">4:5</option>
-            <option value="square">1:1</option>
-          </select>
-        </label>
-        <label class="zoom-inline">Zoom <input id="slicer-zoom" type="range" min="1" max="3" step="0.01"
-            value="1"></label>
+        <label class="upload-button">＋ escolher imagem<input id="slicer-input" type="file" accept="image/*"></label>
+        <label class="compact-label">lâminas<select id="slicer-count"><option>2</option><option selected>3</option><option>4</option></select></label>
+        <label class="compact-label">formato<select id="slicer-ratio"><option value="portrait">4:5</option><option value="square">1:1</option></select></label>
+        <label class="zoom-inline">zoom<input id="slicer-zoom" type="range" min="1" max="3" step="0.01" value="1"></label>
       </div>
-      <div class="canvas-shell slicer-shell" id="slicer-shell">
-        <canvas id="slicer-canvas" aria-label="Prévia das lâminas"></canvas>
-        <div id="slicer-empty" class="empty-state"><span>✳</span><strong>Seu panorama começa
-            aqui.</strong><small>Escolhe uma imagem pra abrir a prancheta.</small></div>
-      </div>
-      <div class="slicer-footer">
-        <span id="slicer-info">2–4 lâminas · 4:5 ou 1:1</span>
-        <button id="slicer-save" class="primary-button">Salvar lâminas <span>↘</span></button>
-      </div>
+      <div class="canvas-shell slicer-shell" id="slicer-shell"><canvas id="slicer-canvas" aria-label="prévia das lâminas"></canvas><div id="slicer-empty" class="empty-state"><span>✳</span><strong>toque no espaço pra por foto</strong><small>arraste a imagem pra enquadrar.</small></div></div>
+      <div class="slicer-footer"><span id="slicer-info">2–4 lâminas · 4:5 ou 1:1</span><button id="slicer-save" class="primary-button" type="button">salvar fatiado <span>↘</span></button></div>
       <p id="slicer-status" class="export-status" aria-live="polite"></p>
     </section>
 
-    <section id="dump-panel" class="workspace dump-workspace" hidden>
-      <div class="dump-main">
-        <div class="dump-intro">
-          <div><span class="eyebrow">VÁRIAS FOTOS, UMA COMPOSIÇÃO</span><h2>Montador de dumps</h2></div>
-          <p>Escolha as fotos, selecione um layout e personalize o resultado.</p>
-        </div>
-        <div class="dump-toolbar">
-          <label class="upload-button">＋ Adicionar fotos<input id="dump-input" type="file" accept="image/*" multiple></label>
-          <label class="compact-label">Layout
-            <select id="dump-layout">
-              <option value="grid">Grade</option>
-              <option value="editorial">Editorial</option>
-              <option value="scrapbook">Scrapbook</option>
-              <option value="stack">Sobrepostas</option>
-            </select>
-          </label>
-          <label class="compact-label">Fundo
-            <input id="dump-background" type="color" value="#faf7f5">
-          </label>
-        </div>
-        <div id="dump-photos" class="dump-photos" aria-label="Fotos do dump"></div>
-        <div class="dump-photo-tools">
-          <button id="dump-replace" class="secondary-button" type="button">Substituir foto</button>
-          <button id="dump-remove" class="secondary-button" type="button">Remover foto</button>
-          <button id="dump-left" class="secondary-button" type="button" aria-label="Mover foto para a esquerda">←</button>
-          <button id="dump-right" class="secondary-button" type="button" aria-label="Mover foto para a direita">→</button>
-        </div>
-        <div class="dump-photo-settings">
-          <label>Tamanho <input id="dump-photo-size" type="range" min="60" max="140" step="1" value="100"><span id="dump-photo-size-value">100%</span></label>
-          <label>Zoom <input id="dump-photo-zoom" type="range" min="100" max="300" step="1" value="100"><span id="dump-photo-zoom-value">100%</span></label>
-          <label>Posição X <input id="dump-photo-x" type="range" min="-50" max="50" step="1" value="0"><span id="dump-photo-x-value">0%</span></label>
-          <label>Posição Y <input id="dump-photo-y" type="range" min="-50" max="50" step="1" value="0"><span id="dump-photo-y-value">0%</span></label>
-        </div>
-        <input id="dump-replace-input" type="file" accept="image/*" hidden>
-        <div class="dump-canvas-shell"><canvas id="dump-canvas" aria-label="Prévia do montador de dumps"></canvas></div>
-        <div class="dump-settings">
-          <label>Espaçamento <input id="dump-gap" type="range" min="0" max="80" step="2" value="24"></label>
-          <label>Margem <input id="dump-margin" type="range" min="0" max="100" step="2" value="56"></label>
-          <label>Cantos <input id="dump-radius" type="range" min="0" max="60" step="2" value="12"></label>
-        </div>
-        <div class="export-row">
-          <button id="dump-export" class="primary-button">Exportar PNG <span>↗</span></button>
-        </div>
-        <p id="dump-status" class="export-status" aria-live="polite"></p>
+    <section id="dump-panel" class="workspace single-workspace" hidden>
+      <div class="panel-heading"><div><span class="eyebrow">um espaço, várias memórias</span><h2>juntar fotos</h2></div><p>monte seu mosaico e salve em alta definição.</p></div>
+      <div class="dump-toolbar">
+        <label class="upload-button">＋ adicionar fotos<input id="dump-input" type="file" accept="image/*" multiple></label>
+        <label class="compact-label">layout<select id="dump-layout">
+          <option value="side">lado a lado</option><option value="grid">grade</option><option value="editorial">editorial</option><option value="scrapbook">scrapbook</option><option value="stack">sobrepostas</option>
+        </select></label>
+        <label class="compact-label color-label">fundo<input id="dump-background" type="color" value="#faf7f5"></label>
       </div>
+      <div id="dump-photos" class="dump-photos" aria-label="fotos selecionadas"></div>
+      <div class="dump-photo-tools">
+        <button id="dump-replace" class="secondary-button" type="button">trocar foto</button><button id="dump-remove" class="secondary-button" type="button">remover</button>
+        <button id="dump-left" class="secondary-button" type="button" aria-label="mover foto pra esquerda">←</button><button id="dump-right" class="secondary-button" type="button" aria-label="mover foto pra direita">→</button>
+      </div>
+      <div class="dump-photo-settings">
+        <label>tamanho<input id="dump-photo-size" type="range" min="60" max="140" step="1" value="100"><span id="dump-photo-size-value">100%</span></label>
+        <label>zoom<input id="dump-photo-zoom" type="range" min="100" max="300" step="1" value="100"><span id="dump-photo-zoom-value">100%</span></label>
+        <label>posição x<input id="dump-photo-x" type="range" min="-50" max="50" step="1" value="0"><span id="dump-photo-x-value">0%</span></label>
+        <label>posição y<input id="dump-photo-y" type="range" min="-50" max="50" step="1" value="0"><span id="dump-photo-y-value">0%</span></label>
+      </div>
+      <input id="dump-replace-input" type="file" accept="image/*" hidden>
+      <div class="dump-canvas-shell"><canvas id="dump-canvas" aria-label="prévia do mosaico"></canvas></div>
+      <div class="dump-settings">
+        <label>espaçamento<input id="dump-gap" type="range" min="0" max="80" step="2" value="24"></label>
+        <label>margem<input id="dump-margin" type="range" min="0" max="100" step="2" value="56"></label>
+        <label>cantos arredondados<input id="dump-radius" type="range" min="0" max="60" step="2" value="12"></label>
+      </div>
+      <div class="export-row"><button id="dump-export" class="primary-button" type="button">salvar inteiro <span>↗</span></button></div>
+      <p id="dump-status" class="export-status" aria-live="polite"></p>
     </section>
   </main>
 
-  <footer><span>dump! studio © 2026</span><span>sem upload pra servidor · suas fotos ficam no seu dispositivo</span>
-  </footer>
+  <footer><span>dump! studio · 2026</span><span>sem upload · suas fotos ficam por aqui</span></footer>
   <input id="photo-input" type="file" accept="image/*" hidden>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
   <script src="templates.js"></script>
   <script src="app.js"></script>
 </body>
-
 </html>
