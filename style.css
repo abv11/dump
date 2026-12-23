@@ -26,6 +26,7 @@ button, input, select { color: inherit; font: inherit; }
 button, select, input[type="range"], input[type="color"] { cursor: pointer; }
 button { -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: not-allowed; opacity: .48; box-shadow: none; }
+:focus-visible { outline: 3px solid rgba(255,30,138,.48); outline-offset: 3px; }
 
 .topbar {
   position: relative;
@@ -138,6 +139,9 @@ main { max-width: 1480px; margin: auto; padding: 0 28px 64px; }
 .cutout-controls { display: grid; grid-column: 1/-1; grid-template-columns: 1fr; gap: 3px; padding-top: 9px; border-top: 1px solid rgba(20,20,20,.12); }
 .cutout-controls[hidden] { display: none; }
 .cutout-controls input[type="range"] { width: 100%; margin: 4px 0; }
+.cutout-color-row { display: flex; align-items: center; gap: 8px; }
+.cutout-color-row input[type="color"] { width: 40px; height: 31px; padding: 2px; border: 1px solid var(--ink); border-radius: 7px; background: white; }
+.cutout-mode-toggle { justify-self: start; padding: 7px 10px; border: 1px solid rgba(20,20,20,.3); border-radius: 8px; background: white; font-size: 9px; font-weight: 700; }
 .check-control { display: flex; grid-column: 1/-1; align-items: center; gap: 7px; margin: 8px 0 0; font-size: 9px; font-weight: 600; }
 .check-control input { accent-color: var(--pink); }
 .advanced-controls { grid-column: 1/-1; margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(20,20,20,.12); font-size: 9px; }

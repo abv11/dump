@@ -7,6 +7,7 @@
     headline: "meu pequeno caos", caption: "um ano em pedaços", font: "serif", shape: "star",
     photos: {}, overlay: null, textLayers: [], selectedSlot: 0, feedGuides: false,
     projectVersion: 2, decorOpacity: 100, decorScale: 100,
+    cutoutColor: "#E2D4F0", cutoutColorMode: false,
     dump: { photos: [], layout: "side", background: "#faf7f5", gap: 24, margin: 56, radius: 12, selected: 0 },
     slicer: { image: null, zoom: 1, panX: 0, panY: 0, count: 3, ratio: "portrait" }
   };
@@ -78,6 +79,7 @@
             font: state.font, shape: state.shape, selectedSlot: state.selectedSlot,
             feedGuides: state.feedGuides, textLayers: state.textLayers,
             decorOpacity: state.decorOpacity, decorScale: state.decorScale,
+            cutoutColor: state.cutoutColor, cutoutColorMode: state.cutoutColorMode,
             dump: { layout: state.dump.layout, background: state.dump.background, gap: state.dump.gap,
               margin: state.dump.margin, radius: state.dump.radius, photos: dumpPhotos },
             photos, overlayBlob, slicer: {
@@ -104,7 +106,9 @@
         caption: saved.caption || "um ano em pedaços", font: saved.font || "serif",
         shape: saved.shape || "star", selectedSlot: saved.selectedSlot || 0,
         feedGuides: Boolean(saved.feedGuides), textLayers: saved.textLayers || [],
-        decorOpacity: saved.decorOpacity ?? 100, decorScale: saved.decorScale ?? 100
+        decorOpacity: saved.decorOpacity ?? 100, decorScale: saved.decorScale ?? 100,
+        cutoutColor: saved.cutoutColor || "#E2D4F0",
+        cutoutColorMode: Boolean(saved.cutoutColorMode)
       });
       state.photos = {};
       for (const [slot, placement] of saved.photos || []) {
@@ -223,6 +227,8 @@
       width: BASE_W * state.count, height: logicalH, count: state.count, background: state.background,
       headline: state.headline, caption: state.caption, shape: state.shape,
       decorOpacity: state.decorOpacity / 100, decorScale: state.decorScale / 100,
+      cutoutColor: state.cutoutColor, cutoutColorMode: state.cutoutColorMode,
+      hasPhoto(slot) { return Boolean(state.photos[slot]); },
       rect(x, y, w, h, fill, stroke, lineWidth) {
         if (fill && fill !== "transparent") { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
         if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 2; ctx.strokeRect(x, y, w, h); }
@@ -380,6 +386,9 @@
     document.querySelectorAll(".free-only").forEach((control) => { control.hidden = !isFree; });
     $(".cutout-controls").hidden = state.template !== "cutouts";
     $("#decor-scale-value").textContent = `${state.decorScale}%`;
+    const cutoutModeButton = $("#cutout-mode-toggle");
+    cutoutModeButton.textContent = state.cutoutColorMode ? "usar 2ª foto" : "usar cor";
+    cutoutModeButton.setAttribute("aria-label", state.cutoutColorMode ? "Alternar para usar a segunda foto" : "Alternar para usar cor sólida");
   }
 
   function setStudioZoom(value) {
@@ -766,8 +775,12 @@
         const blob = await blobFromCanvas(panel), name = `dump-${String(i + 1).padStart(2, "0")}.png`;
         if (zip) zip.file(name, blob); downloadBlob(blob, name);
       }
-      if (zip) downloadBlob(await zip.generateAsync({ type: "blob" }), "dump-fatiado.zip");
-      setStatus("#slicer-status", "lâminas PNG prontas — e o ZIP também, se a conexão estiver ativa.");
+      if (zip) {
+        downloadBlob(await zip.generateAsync({ type: "blob" }), "dump-fatiado.zip");
+        setStatus("#slicer-status", "lâminas PNG e ZIP exportados.");
+      } else {
+        setStatus("#slicer-status", "lâminas PNG prontas; o ZIP não estava disponível sem a biblioteca.");
+      }
     } catch (error) { setStatus("#slicer-status", error.message); }
   }
 
@@ -793,6 +806,12 @@
   $("#aspect-ratio").addEventListener("change", (event) => { state.ratio = event.target.value; resizeStudioCanvas(); });
   $("#background-color").addEventListener("input", (event) => { state.background = event.target.value; resizeStudioCanvas(); });
   $("#shape-select").addEventListener("change", (event) => { state.shape = event.target.value; resizeStudioCanvas(); });
+  $("#cutout-color").addEventListener("input", (event) => { state.cutoutColor = event.target.value; resizeStudioCanvas(); });
+  $("#cutout-mode-toggle").addEventListener("click", () => {
+    state.cutoutColorMode = !state.cutoutColorMode;
+    updateTemplateControls();
+    resizeStudioCanvas();
+  });
   $("#decor-opacity").addEventListener("input", (event) => { state.decorOpacity = Number(event.target.value); resizeStudioCanvas(); });
   $("#decor-scale").addEventListener("input", (event) => {
     state.decorScale = Number(event.target.value); $("#decor-scale-value").textContent = `${state.decorScale}%`; resizeStudioCanvas();
@@ -946,11 +965,13 @@
         headline: "meu pequeno caos", caption: "um ano em pedaços", font: "serif",
         shape: "star", photos: {}, overlay: null, textLayers: [], selectedSlot: 0, feedGuides: false,
         projectVersion: 2, decorOpacity: 100, decorScale: 100,
+        cutoutColor: "#E2D4F0", cutoutColorMode: false,
         dump: { photos: [], layout: "side", background: "#faf7f5", gap: 24, margin: 56, radius: 12, selected: 0 },
         slicer: { image: null, zoom: 1, panX: 0, panY: 0, count: 3, ratio: "portrait" }
       });
       $("#slide-count").value = "3"; $("#aspect-ratio").value = "portrait";
       $("#background-color").value = "#ffffff"; $("#shape-select").value = "star";
+      $("#cutout-color").value = "#E2D4F0";
       $("#decor-opacity").value = "100"; $("#decor-scale").value = "100";
       $("#feed-guides").checked = false; $("#headline-input").value = state.headline;
       $("#caption-input").value = state.caption; $("#font-select").value = "serif";
@@ -978,6 +999,7 @@
     $("#aspect-ratio").value = state.ratio;
     $("#background-color").value = state.background;
     $("#shape-select").value = state.shape;
+    $("#cutout-color").value = state.cutoutColor;
     $("#decor-opacity").value = String(state.decorOpacity);
     $("#decor-scale").value = String(state.decorScale);
     $("#feed-guides").checked = state.feedGuides;
