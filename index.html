@@ -37,8 +37,9 @@
       <aside class="sidebar">
         <div class="section-heading">
           <div><span class="eyebrow">comece por aqui</span><h1>escolha um modelo<span>✳</span></h1></div>
-          <span class="tiny-number">10 opções</span>
+          <span id="template-count" class="tiny-number">10 opções</span>
         </div>
+        <div id="template-filters" class="template-filters" aria-label="categorias dos modelos"></div>
         <div id="template-list" class="template-list" aria-label="modelos"></div>
         <div class="controls">
           <div class="free-only"><label class="control-label" for="slide-count">lâminas</label>
@@ -184,6 +185,7 @@
   <input id="photo-input" type="file" accept="image/*" hidden>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
   <script src="templates.js"></script>
+  <script src="templates-expanded.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
