@@ -6,10 +6,10 @@
     { id: "cutouts", name: "recortes cruzados", blurb: "uma ou duas fotos, formas vazadas", count: 1 },
     { id: "polaroids", name: "polaroids coloridas", blurb: "memórias fora da moldura", count: 3 },
     { id: "puzzle", name: "quebra-cabeça", blurb: "uma foto, peças soltas", count: 1 },
-    { id: "stamps", name: "grade de selos", blurb: "nove janelinhas", count: 1, headline: "photo stamp log" },
+    { id: "stamps", name: "grade de selos", blurb: "nove janelinhas", count: 1, headline: "coleção de selos" },
     { id: "editorial", name: "editorial numerado", blurb: "recortes em movimento", count: 3 },
-    { id: "highlight", name: "selo destacado", blurb: "preto e branco + cor", count: 3, headline: "#SUMMER", caption: "a distant glimpse of the sea" },
-    { id: "artspace", name: "mosaico artspace", blurb: "uma composição assimétrica", count: 1 },
+    { id: "highlight", name: "selo destacado", blurb: "preto e branco + cor", count: 3, headline: "#VERÃO", caption: "uma lembrança distante do mar" },
+    { id: "artspace", name: "mosaico artístico", blurb: "uma composição assimétrica", count: 1 },
     { id: "heart", name: "mosaico coração", blurb: "quinze fotos em forma de afeto", count: 1 },
     { id: "free", name: "livre", blurb: "a sua tela em branco", count: 3 }
   ];
@@ -276,7 +276,7 @@
   // =========================================================
 
   function drawClock(ctx, api) {
-    fillBackground(ctx, 3240, 1350, "#FFFFFF");
+    fillBackground(ctx, 3240, 1350, api.backgroundColor || "#FFFFFF");
 
     const monthPositions = [
       ["Janeiro", 540, 325, 54],
@@ -322,7 +322,7 @@
     ctx.beginPath();
     ctx.moveTo(535, 695);
     ctx.lineTo(230, 560);
-    ctx.strokeStyle = "#C8232C";
+    ctx.strokeStyle = api.accentColor || "#C8232C";
     ctx.lineWidth = 7;
     ctx.stroke();
 
@@ -352,7 +352,7 @@
     });
 
     api.text(
-      api.caption || "O fim de 2026",
+      api.caption ?? "O fim de 2026",
       3035, 1055, 30,
       { font: "sans", fill: "#111111" }
     );
@@ -363,7 +363,7 @@
   // =========================================================
 
   function drawCutouts(ctx, api) {
-    fillBackground(ctx, 1080, 1350, "#FFFFFF");
+    fillBackground(ctx, 1080, 1350, api.backgroundColor || "#FFFFFF");
 
     const color = api.cutoutColor || "#E2D4F0";
     const hasFirstPhoto = typeof api.hasPhoto === "function" && api.hasPhoto(0);
@@ -428,7 +428,7 @@
   // =========================================================
 
   function drawPolaroids(ctx, api) {
-    fillBackground(ctx, 3240, 1350, "#FFFFFF");
+    fillBackground(ctx, 3240, 1350, api.backgroundColor || "#FFFFFF");
 
     [
       [150, "#4374C8"],
@@ -438,11 +438,12 @@
     ].forEach((frame, i) => {
       ctx.save();
 
-      ctx.shadowColor = "rgba(0,0,0,0.16)";
-      ctx.shadowBlur = 22;
-      ctx.shadowOffsetY = 9;
+      const shadowStrength = api.shadowStrength ?? .65;
+      ctx.shadowColor = `rgba(0,0,0,${.16 * shadowStrength})`;
+      ctx.shadowBlur = 22 * shadowStrength;
+      ctx.shadowOffsetY = 9 * shadowStrength;
 
-      ctx.fillStyle = frame[1];
+      ctx.fillStyle = api.accentColor || frame[1];
       ctx.fillRect(frame[0], 162, 670, 1050);
 
       ctx.restore();
@@ -456,7 +457,7 @@
   // =========================================================
 
   function drawPuzzle(ctx, api) {
-    fillBackground(ctx, 1080, 1350, "#FFFFFF");
+    fillBackground(ctx, 1080, 1350, api.backgroundColor || "#FFFFFF");
 
     const cols = 7;
     const rows = 4;
@@ -629,10 +630,10 @@
   // =========================================================
 
   function drawStamps(ctx, api) {
-    fillBackground(ctx, 1080, 1350, "#F6F5F0");
+    fillBackground(ctx, 1080, 1350, api.backgroundColor || "#F6F5F0");
 
     api.text(
-      api.headline || "photo stamp log",
+      api.headline ?? "coleção de selos",
       62, 215, 34,
       { font: "sans", fill: "#222222" }
     );
@@ -677,7 +678,7 @@
   // =========================================================
 
   function drawEditorial(ctx, api) {
-    fillBackground(ctx, 3240, 1350, "#FFFFFF");
+    fillBackground(ctx, 3240, 1350, api.backgroundColor || "#FFFFFF");
 
     [
       [205, 255, 725, 730, 205, 1020, "(01)", "left"],
@@ -705,7 +706,7 @@
   // =========================================================
 
   function drawHighlight(ctx, api) {
-    fillBackground(ctx, 3240, 1350, "#FFFFFF");
+    fillBackground(ctx, 3240, 1350, api.backgroundColor || "#FFFFFF");
 
     const defaults = [
       { x: 86, y: 270, align: "right", tx: 1015, ty1: 472, ty2: 512 },
@@ -764,7 +765,7 @@
       ctx.restore();
 
       api.text(
-        api.headline || "#SUMMER",
+        api.headline ?? "#VERÃO",
         stamp.tx,
         stamp.ty1,
         26,
@@ -777,7 +778,7 @@
       );
 
       api.text(
-        api.caption || "a distant glimpse of the sea",
+        api.caption ?? "uma lembrança distante do mar",
         stamp.tx,
         stamp.ty2,
         20,
@@ -795,7 +796,7 @@
   // =========================================================
 
   function drawArtspace(ctx, api) {
-    fillBackground(ctx, 1080, 1350, "#FFFFFF");
+    fillBackground(ctx, 1080, 1350, api.backgroundColor || "#FFFFFF");
 
     [
       [222, 248, 382, 215],
@@ -889,7 +890,7 @@
         }
       );
 
-      if (i === 0 && api.headline) {
+      if (i === 0 && api.headline !== "") {
         api.text(api.headline, x + 76, 112, 35);
       }
     }

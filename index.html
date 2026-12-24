@@ -12,9 +12,6 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <title>dump! · estúdio de carrossel</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -41,37 +38,6 @@
         </div>
         <div id="template-filters" class="template-filters" aria-label="categorias dos modelos"></div>
         <div id="template-list" class="template-list" aria-label="modelos"></div>
-        <div class="controls">
-          <div class="free-only"><label class="control-label" for="slide-count">lâminas</label>
-            <select id="slide-count"><option value="1">1 lâmina</option><option value="2">2 lâminas</option><option value="3" selected>3 lâminas</option><option value="4">4 lâminas</option></select>
-          </div>
-          <div class="free-only"><label class="control-label" for="aspect-ratio">formato</label>
-            <select id="aspect-ratio"><option value="portrait" selected>4:5 · retrato</option><option value="square">1:1 · quadrado</option></select>
-          </div>
-          <div class="cutout-controls" hidden>
-            <label class="control-label" for="shape-select">forma dos recortes</label>
-            <select id="shape-select">
-              <option value="star">estrelas</option>
-              <option value="heart">corações</option>
-              <option value="stamp">selos</option>
-            </select>
-            <label class="control-label" for="cutout-color">cor dos recortes</label>
-            <div class="cutout-color-row">
-              <input id="cutout-color" type="color" value="#E2D4F0">
-              <button id="cutout-mode-toggle" class="cutout-mode-toggle" type="button" aria-label="Alternar para usar cor sólida">usar cor</button>
-            </div>
-            <label class="control-label" for="decor-scale">tamanho dos elementos <span id="decor-scale-value">100%</span></label>
-            <input id="decor-scale" type="range" min="50" max="180" step="5" value="100">
-            <input id="decor-opacity" type="range" min="0" max="100" step="1" value="100" aria-label="opacidade dos recortes">
-            <button id="reset-decoration" class="text-button" type="button">restaurar elementos</button>
-          </div>
-          <label class="check-control"><input id="feed-guides" type="checkbox"> prévia de corte 3:4</label>
-          <details class="advanced-controls">
-            <summary>ajustes de tela</summary>
-            <label class="control-label" for="background-color">cor de fundo</label>
-            <input id="background-color" type="color" value="#ffffff">
-          </details>
-        </div>
       </aside>
 
       <div class="editor">
@@ -84,7 +50,7 @@
 
         <div class="tool-tabs" role="tablist" aria-label="ferramentas do estúdio">
           <button class="tool-tab active" type="button" data-tool="photos">fotos</button>
-          <button class="tool-tab" type="button" data-tool="text">texto & overlay</button>
+          <button class="tool-tab" type="button" data-tool="text">texto e sobreposição</button>
           <button class="tool-tab" type="button" data-tool="adjust">ajustes</button>
         </div>
         <div class="tool-panels">
@@ -94,22 +60,59 @@
             <div id="photo-slots" class="photo-slots"></div>
           </section>
           <section class="tool-card tool-panel" data-panel="text" hidden>
-            <div class="tool-card-title"><span>02</span><h3>texto & overlay</h3></div>
-            <label class="field-label" for="headline-input">título</label>
-            <input id="headline-input" type="text" maxlength="70" value="meu pequeno caos">
-            <label class="field-label" for="caption-input">legenda na arte</label>
-            <input id="caption-input" type="text" maxlength="100" value="um ano em pedaços">
+            <div class="tool-card-title"><span>02</span><h3>texto e sobreposição</h3></div>
+            <p class="tool-note">edite qualquer frase do modelo. apagar o campo remove o texto da arte.</p>
+            <div id="template-text-fields" class="template-text-fields"></div>
             <label class="field-label" for="font-select">fonte</label>
             <select id="font-select">
               <option value="serif">serifada</option><option value="sans">sem serifa</option><option value="script">cursiva</option>
             </select>
             <button id="add-text" class="secondary-button" type="button">＋ adicionar texto</button>
-            <label class="upload-button">＋ importar overlay .png<input id="overlay-input" type="file" accept="image/png"></label>
-            <span id="overlay-status" class="inline-status">nenhum overlay</span>
+            <label class="upload-button">＋ importar sobreposição .png<input id="overlay-input" type="file" accept="image/png"></label>
+            <span id="overlay-status" class="inline-status">nenhuma sobreposição</span>
             <div id="text-layers" class="text-layers"></div>
           </section>
           <section class="tool-card tool-panel" data-panel="adjust" hidden>
             <div class="tool-card-title"><span>03</span><h3>ajuste fino</h3></div>
+            <div class="controls adjustment-controls">
+              <div class="free-only"><label class="control-label" for="slide-count">lâminas</label>
+                <select id="slide-count"><option value="1">1 lâmina</option><option value="2">2 lâminas</option><option value="3" selected>3 lâminas</option><option value="4">4 lâminas</option></select>
+              </div>
+              <div class="free-only"><label class="control-label" for="aspect-ratio">formato</label>
+                <select id="aspect-ratio"><option value="portrait" selected>4:5 · retrato</option><option value="square">1:1 · quadrado</option><option value="landscape">16:10 · paisagem</option></select>
+              </div>
+              <label class="check-control"><input id="feed-guides" type="checkbox"> prévia de corte 3:4</label>
+              <div class="color-controls">
+                <label class="control-label" for="background-color">cor de fundo</label><input id="background-color" type="color" value="#ffffff">
+                <label class="control-label" for="accent-color">cor de destaque</label><input id="accent-color" type="color" value="#ff1e8a">
+                <label class="control-label" for="export-format">formato de exportação</label>
+                <select id="export-format"><option value="image/png">PNG · qualidade máxima</option><option value="image/jpeg">JPEG · arquivo leve</option></select>
+              </div>
+              <div class="cutout-controls" hidden>
+                <label class="control-label" for="shape-select">forma dos recortes</label>
+                <select id="shape-select"><option value="star">estrelas</option><option value="heart">corações</option><option value="stamp">selos</option></select>
+                <label class="control-label" for="cutout-color">cor dos recortes</label>
+                <div class="cutout-color-row"><input id="cutout-color" type="color" value="#E2D4F0">
+                  <button id="cutout-mode-toggle" class="cutout-mode-toggle" type="button" aria-label="Alternar para usar cor sólida">usar cor</button></div>
+                <label class="control-label" for="decor-scale">tamanho dos elementos <span id="decor-scale-value">100%</span></label>
+                <input id="decor-scale" type="range" min="50" max="180" step="5" value="100">
+                <input id="decor-opacity" type="range" min="0" max="100" step="1" value="100" aria-label="opacidade dos recortes">
+                <button id="reset-decoration" class="text-button" type="button">restaurar elementos</button>
+              </div>
+              <div class="pattern-controls" hidden>
+                <label class="control-label" for="pattern-background">fundo do padrão</label>
+                <select id="pattern-background"><option value="stripes">listrado bicolor</option><option value="solid">cor sólida</option></select>
+                <label class="control-label" for="pattern-emoji">emoji da estampa</label>
+                <input id="pattern-emoji" type="text" maxlength="8" value="🎀" aria-label="emoji da estampa">
+                <label class="control-label" for="pattern-color">cor da estampa</label><input id="pattern-color" type="color" value="#e2a8bf">
+                <label class="control-label" for="pattern-solid-color">cor sólida</label><input id="pattern-solid-color" type="color" value="#f7d6e6">
+                <label class="control-label" for="pattern-second-color">segunda cor</label><input id="pattern-second-color" type="color" value="#e0f4ff">
+              </div>
+              <div class="polaroid-controls" hidden>
+                <label class="control-label" for="shadow-strength">sombra das polaroids <span id="shadow-value">65%</span></label>
+                <input id="shadow-strength" type="range" min="0" max="100" step="1" value="65">
+              </div>
+            </div>
             <div class="zoom-row">
               <label for="zoom-slider">tamanho da foto</label>
               <div class="zoom-tools">
@@ -122,6 +125,16 @@
                 </div>
               </div>
               <span id="zoom-value">1.0×</span>
+            </div>
+            <div class="photo-transform-controls">
+              <label class="control-label" for="photo-rotation">rotação <span id="rotation-value">0°</span></label>
+              <input id="photo-rotation" type="range" min="-180" max="180" step="1" value="0">
+              <label class="control-label" for="photo-radius">arredondamento <span id="radius-value">0%</span></label>
+              <input id="photo-radius" type="range" min="0" max="50" step="1" value="0">
+              <label class="compact-check"><input id="photo-mirror" type="checkbox"> espelhar na horizontal</label>
+              <label class="control-label" for="photo-filter">aparência</label>
+              <select id="photo-filter"><option value="color">colorida</option><option value="bw">preto e branco</option></select>
+              <button id="remove-photo" class="secondary-button" type="button" disabled>remover foto selecionada</button>
             </div>
           </section>
         </div>
@@ -154,7 +167,7 @@
       <div class="dump-toolbar">
         <label class="upload-button">＋ adicionar fotos<input id="dump-input" type="file" accept="image/*" multiple></label>
         <label class="compact-label">layout<select id="dump-layout">
-          <option value="side">lado a lado</option><option value="grid">grade</option><option value="editorial">editorial</option><option value="scrapbook">scrapbook</option><option value="stack">sobrepostas</option>
+          <option value="side">lado a lado</option><option value="grid">grade</option><option value="editorial">editorial</option><option value="scrapbook">álbum de recortes</option><option value="stack">sobrepostas</option>
         </select></label>
         <label class="compact-label color-label">fundo<input id="dump-background" type="color" value="#faf7f5"></label>
       </div>
@@ -183,7 +196,6 @@
 
   <footer><span>dump! studio · 2026</span><span>sem upload · suas fotos ficam por aqui</span></footer>
   <input id="photo-input" type="file" accept="image/*" hidden>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
   <script src="templates.js"></script>
   <script src="templates-expanded.js"></script>
   <script src="app.js"></script>

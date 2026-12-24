@@ -1,6 +1,6 @@
 # dump! studio
 
-> um estúdio autoral para criar carrosséis contínuos e photo dumps no instagram, com identidade visual zine / y2k brasileira.
+> um estúdio autoral para criar carrosséis contínuos e compilações de fotos para o Instagram, com identidade visual brasileira inspirada em zines e na estética Y2K.
 
 **[abrir o dump! studio](https://github.io)**
 
@@ -10,7 +10,7 @@ o dump! studio transforma fotos em narrativas visuais, composições editoriais 
 
 ## uma experiência inteiramente sua
 
-o projeto é uma aplicação **100% client-side**: toda a criação acontece no navegador, sem backend, API própria ou servidor de processamento de imagens.
+o projeto é uma aplicação executada inteiramente no navegador: toda a criação acontece no próprio dispositivo, sem servidor ou serviço de processamento de imagens.
 
 - as fotos são carregadas com `ObjectURL` e desenhadas diretamente na memória do navegador;
 - `Canvas` e `CanvasRenderingContext2D` cuidam da prévia, das máscaras, dos recortes e da exportação;
@@ -29,20 +29,25 @@ toda a composição visual é gerada no momento certo: prévia rápida para expl
 
 ### 01 / estúdio de modelos
 
-o estúdio é uma prancheta completa para montar carrosséis contínuos a partir dos 10 modelos autorais.
+o estúdio é uma prancheta completa para montar carrosséis contínuos a partir dos modelos autorais do catálogo.
 
 - prancheta panorâmica unificada, com várias lâminas visualizadas em sequência;
 - seleção das molduras e dos pontos de cada composição;
 - importação de fotos por slot;
+- remoção individual de fotos sem alterar os outros espaços;
 - zoom de 1× a 3× e arraste livre para enquadrar;
+- rotação, espelhamento, cantos arredondados e filtro preto e branco por foto;
 - gestos touch de arrastar e pinça para ajustar detalhes no celular;
 - setas de precisão que movem a foto em incrementos de `2 px`;
 - slider de tamanho da foto e controle independente de posição;
-- título, legenda e seleção de fontes serifada, sem serifa ou cursiva;
+- edição de todos os textos do modelo, inclusive campos totalmente vazios;
+- paletas de fundo e destaque, estampa de emoji monocromática e sombra ajustável nas polaroids;
+- painel dos sonhos com fotos arrastáveis e reorganização por camadas;
+- seleção de exportação PNG ou JPEG e geração de ZIP sem biblioteca externa;
 - adição, duplicação, ocultação e remoção de textos livres;
-- importação de overlays transparentes em `.png`;
+- importação de sobreposições transparentes em `.png`;
 - cor de fundo e ajustes visuais da prancheta;
-- prévia de corte `3:4`, alinhada ao recorte central do feed;
+- prévia de corte `3:4`, alinhada ao recorte central da grade do Instagram;
 - formatos `4:5` retrato e `1:1` quadrado;
 - seleção de número de lâminas para modelos livres;
 - formas decorativas estrela, coração e selo;
@@ -68,7 +73,7 @@ o fatiador transforma uma imagem panorâmica em várias lâminas cuidadosamente 
 
 ### 03 / juntar fotos
 
-a prancheta panorâmica do modo juntar fotos é perfeita para transformar um conjunto de lembranças em um único photo dump.
+a prancheta panorâmica do modo juntar fotos é perfeita para transformar um conjunto de lembranças em uma única compilação de fotos.
 
 - importa várias fotos de uma vez;
 - troca fotos selecionadas sem perder a composição;
@@ -81,14 +86,14 @@ a prancheta panorâmica do modo juntar fotos é perfeita para transformar um con
   - lado a lado;
   - grade;
   - editorial;
-  - scrapbook;
+  - álbum de recortes;
   - sobrepostas.
-- no scrapbook, a direção artística ganha sensação de recorte físico com rotação variada;
+- no álbum de recortes, a direção artística ganha sensação de recorte físico com rotação variada;
 - exporta o dump final em PNG de `1080×1350 px`.
 
 ---
 
-## catálogo dos 10 modelos
+## catálogo dos 24 modelos
 
 ### 01 · relógio & linha do tempo
 
@@ -104,7 +109,7 @@ quatro molduras intensas apresentam três momentos lado a lado. sombras suaves, 
 
 ### 04 · quebra-cabeça
 
-uma única imagem vira um sistema de peças precisas em 7×4 posições. a composição combina uma parte inferior contínua, peças soltas anguladas e um cluster superior reconstruído por recortes matemáticos. as conexões das bordas têm encaixes opostos e curvos.
+uma única imagem vira um sistema de peças precisas em 7×4 posições. a composição combina uma parte inferior contínua, peças soltas anguladas e um conjunto superior reconstruído por recortes matemáticos. as conexões das bordas têm encaixes opostos e curvos.
 
 ### 05 · grade de selos
 
@@ -118,7 +123,7 @@ imagens assimétricas ganham hierarquia com números, códigos e respiros. o mod
 
 três lâminas unem fotografia colorida e um selo preto e branco com contraste elevado. texto de destaque e legenda completam uma identidade que mistura moda, memória e diário visual.
 
-### 08 · mosaico artspace
+### 08 · mosaico artístico
 
 9 blocos criam uma composição assimétrica em que proporções, alinhamentos e vazios trabalham em conjunto. é uma solução compacta, sofisticada e perfeita para montar um pequeno universo visual.
 
@@ -129,6 +134,10 @@ três lâminas unem fotografia colorida e um selo preto e branco com contraste e
 ### 10 · livre
 
 a tela em branco para uma identidade própria. o modelo livre permite 1 a 4 lâminas, formatos 4:5 ou 1:1, cor de fundo, título principal e numeração automática. tudo fica preparado para o seu próprio ritmo criativo.
+
+### 11–24 · coleção ampliada
+
+painel dos sonhos com sete fotos reposicionáveis; selo de ano-novo; constelação; polaroids em continuidade; árvore de Natal com selos; rolo da câmera; resumo oval de dezembro; diários de novembro e julho; constelação neon; estilo em preto e branco; listras e adesivos; diário com argolas; e resumo fotográfico de outubro. os textos de cada composição podem ser editados individualmente.
 
 ---
 
@@ -146,7 +155,7 @@ o dump! studio usa uma lógica de renderização offscreen pensada para entregar
 - exportação PNG individual sem compressão adicional pelo sistema;
 - panorama inteiro em uma única imagem PNG;
 - exportação fatiada uma lâmina por vez;
-- empacotamento em `.zip` com `jszip.min.js`;
+- empacotamento em `.zip` com implementação local sem dependências;
 - nomes sequenciais de arquivos, como `dump-01.png`, `dump-02.png` e `dump-03.png`;
 - revisão visual antes da exportação, com corte `3:4` e guias não incluídas no arquivo final.
 
@@ -178,7 +187,8 @@ o layout responsivo funciona por gestos, botões grandes e controles touch. no c
 .
 ├── index.html       interface, navegação por modos e controles
 ├── app.js           estado, Canvas, gestos, IndexedDB e exportações
-├── templates.js     catálogo dos 10 modelos, vetores e prévias
+├── templates.js     catálogo-base, vetores e prévias
+├── templates-expanded.js catálogo ampliado e modelos especiais
 ├── style.css        identidade visual responsiva zine / y2k
 ├── manifest.json    metadados PWA
 ├── icon.svg         ícone vetorial do aplicativo
@@ -187,7 +197,7 @@ o layout responsivo funciona por gestos, botões grandes e controles touch. no c
 └── README.md        documentação completa do projeto
 ```
 
-não há etapa de compilação. os arquivos HTML, CSS e JavaScript podem ser publicados diretamente como site estático.
+não há etapa de compilação nem dependências externas. os arquivos HTML, CSS e JavaScript podem ser publicados diretamente como site estático.
 
 ---
 
@@ -197,11 +207,25 @@ não há etapa de compilação. os arquivos HTML, CSS e JavaScript podem ser pub
 2. escolha um dos três modos;
 3. selecione um modelo ou monte um layout próprio;
 4. importe fotos e ajuste zoom, posição e composição;
-5. personalize textos, overlays e elementos decorativos;
-6. revise a prévia e o corte do feed;
+5. personalize textos, sobreposições, cores e elementos decorativos;
+6. revise a prévia e o corte da grade do Instagram;
 7. exporte lâminas separadas, o panorama inteiro ou o `.zip`.
 
 o projeto fica salvo no dispositivo por `IndexedDB`, permitindo continuar uma criação no mesmo navegador e aproveitar o estado anterior em novas visitas.
+
+---
+
+## publicar no github pages
+
+1. crie um repositório no GitHub;
+2. envie `index.html`, `app.js`, `templates.js`, `style.css`, `manifest.json` e `icon.svg` para a raiz;
+3. abra `Configurações → Pages`;
+4. selecione a branch `main` e a pasta raiz `/ (root)`;
+5. publique e compartilhe o link resultante.
+
+o endereço do projeto pode ser apresentado em:
+
+**https://github.io**
 
 ---
 
