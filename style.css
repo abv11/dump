@@ -135,12 +135,19 @@ main { max-width: 1480px; margin: auto; padding: 0 28px 64px; }
 .template-choice strong { display: block; overflow: hidden; font-size: 10px; line-height: 1.2; text-overflow: ellipsis; }
 .template-choice small { display: block; overflow: hidden; margin-top: 3px; color: var(--muted); font-size: 8px; line-height: 1.25; text-overflow: ellipsis; }
 
-.controls { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin-top: 16px; padding: 15px; border: 1px solid rgba(20,20,20,.15); border-radius: 14px; background: rgba(255,255,255,.72); }
+.controls { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; margin-top: 12px; padding: 12px; border: 1px solid rgba(20,20,20,.15); border-radius: 12px; background: rgba(250,247,245,.75); }
+.adjustment-controls { margin-bottom: 14px; }
 .control-label { display: flex; justify-content: space-between; align-items: center; min-width: 0; margin: 4px 0; font-size: 9px; font-weight: 700; }
 .control-label span { color: var(--muted); font-size: 8px; font-weight: 500; }
 .controls select { width: 100%; min-height: 36px; padding: 6px 8px; border: 1px solid rgba(20,20,20,.3); border-radius: 8px; background: white; font-size: 10px; }
 .cutout-controls { display: grid; grid-column: 1/-1; grid-template-columns: 1fr; gap: 3px; padding-top: 9px; border-top: 1px solid rgba(20,20,20,.12); }
 .cutout-controls[hidden] { display: none; }
+.pattern-controls, .polaroid-controls { display: grid; grid-column: 1/-1; gap: 5px; padding-top: 10px; border-top: 1px solid rgba(20,20,20,.12); }
+.pattern-controls[hidden], .polaroid-controls[hidden] { display: none; }
+.pattern-controls input[type="text"] { min-height: 36px; padding: 7px 9px; border: 1px solid rgba(20,20,20,.28); border-radius: 8px; background: #fff; font-size: 15px; }
+.pattern-controls input[type="color"], .color-controls input[type="color"] { width: 42px; height: 32px; padding: 2px; border: 1px solid var(--ink); border-radius: 7px; background: white; }
+.color-controls { display: grid; grid-template-columns: 1fr auto; grid-column: 1/-1; align-items: center; gap: 6px 9px; padding-top: 9px; border-top: 1px solid rgba(20,20,20,.12); }
+.color-controls select { grid-column: 1/-1; min-height: 35px; padding: 6px 8px; border: 1px solid rgba(20,20,20,.3); border-radius: 8px; background: #fff; font-size: 10px; }
 .cutout-controls input[type="range"] { width: 100%; margin: 4px 0; }
 .cutout-color-row { display: flex; align-items: center; gap: 8px; }
 .cutout-color-row input[type="color"] { width: 40px; height: 31px; padding: 2px; border: 1px solid var(--ink); border-radius: 7px; background: white; }
@@ -177,9 +184,12 @@ canvas { display: block; touch-action: none; }
 .tool-card-title > span { color: var(--pink); font-size: 9px; font-weight: 700; }
 .tool-card h3 { margin: 0; font-size: 12px; }
 .tool-note { margin: 7px 0 12px; color: var(--muted); font-size: 9px; }
-.photo-slots { display: flex; flex-wrap: wrap; gap: 6px; }
+.photo-slots { display: flex; flex-wrap: wrap; gap: 7px; }
+.slot-row { display: flex; align-items: center; gap: 3px; }
 .slot-button { min-width: 49px; min-height: 34px; padding: 6px 8px; border: 1px dashed rgba(20,20,20,.48); border-radius: 8px; background: var(--paper); font-size: 9px; }
 .slot-button.has-image { border-style: solid; border-color: var(--pink); background: #ffe5f1; }
+.slot-button.selected { outline: 2px solid var(--pink); outline-offset: 1px; }
+.slot-remove { width: 26px; height: 26px; padding: 0; border: 1px solid rgba(20,20,20,.2); border-radius: 50%; background: white; color: #a12e55; font-size: 16px; line-height: 1; }
 .upload-button, .secondary-button, .primary-button {
   position: relative;
   display: inline-flex;
@@ -203,6 +213,10 @@ canvas { display: block; touch-action: none; }
 .inline-status { display: block; margin-top: 7px; font-size: 8px; }
 .field-label { display: block; margin: 11px 0 5px; color: var(--muted); font-size: 9px; font-weight: 600; }
 .tool-card input[type="text"] { width: 100%; min-height: 37px; padding: 8px 10px; border: 1px solid rgba(20,20,20,.28); border-radius: 8px; background: var(--paper); font-size: 11px; }
+.template-text-fields { display: grid; gap: 8px; max-height: 340px; overflow: auto; margin-top: 8px; padding-right: 3px; }
+.template-text-field { display: grid; gap: 4px; }
+.template-text-field span { overflow: hidden; color: var(--muted); font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.template-text-field input { width: 100%; min-height: 35px; padding: 7px 9px; border: 1px solid rgba(20,20,20,.28); border-radius: 8px; background: var(--paper); font-size: 10px; }
 .tool-card > .secondary-button { width: fit-content; margin-top: 10px; }
 .text-layer-item { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 8px; }
 .text-layer-item input { min-width: 0; }
@@ -215,6 +229,12 @@ canvas { display: block; touch-action: none; }
 .nudge-button { width: 29px; height: 28px; min-width: 0; min-height: 0; padding: 0; font-size: 12px; }
 input[type="range"] { width: 100%; accent-color: var(--pink); }
 .zoom-row > span { color: var(--muted); text-align: right; font-size: 9px; }
+.photo-transform-controls { display: grid; grid-template-columns: 1fr; gap: 4px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(20,20,20,.12); }
+.photo-transform-controls .control-label { margin: 3px 0; }
+.photo-transform-controls select { min-height: 35px; padding: 6px 8px; border: 1px solid rgba(20,20,20,.3); border-radius: 8px; background: white; font-size: 10px; }
+.photo-transform-controls .secondary-button { justify-self: start; margin-top: 7px; }
+.compact-check { display: flex; align-items: center; gap: 7px; padding: 6px 0; font-size: 9px; font-weight: 600; }
+.compact-check input { accent-color: var(--pink); }
 .export-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; }
 .primary-button { border-color: var(--ink); background: var(--pink); box-shadow: 3px 3px 0 var(--ink); }
 .clear-button { margin-left: auto; padding: 7px 3px; border: 0; background: transparent; color: var(--muted); font-size: 9px; text-decoration: underline; }
@@ -286,6 +306,7 @@ footer { display: flex; justify-content: space-between; gap: 12px; padding: 16px
   .template-choice strong { font-size: 9px; }
   .template-choice small { font-size: 7px; }
   .controls { padding: 11px; }
+  .adjustment-controls { padding: 10px; }
   .editor-head h2 { font-size: 24px; }
   .canvas-shell { border-radius: 11px; }
   .tool-card { padding: 13px; }
