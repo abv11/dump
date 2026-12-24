@@ -205,20 +205,6 @@ o projeto fica salvo no dispositivo por `IndexedDB`, permitindo continuar uma cr
 
 ---
 
-## publicar no github pages
-
-1. crie um repositório no GitHub;
-2. envie `index.html`, `app.js`, `templates.js`, `style.css`, `manifest.json` e `icon.svg` para a raiz;
-3. abra `settings → pages`;
-4. selecione a branch `main` e a pasta raiz `/ (root)`;
-5. publique e compartilhe o link resultante.
-
-o endereço do projeto pode ser apresentado em:
-
-**https://github.io**
-
----
-
 ## testes
 
 a engenharia é coberta por testes do Node.js para os sistemas vetoriais mais especiais:
