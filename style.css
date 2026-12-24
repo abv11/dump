@@ -113,6 +113,9 @@ main { max-width: 1480px; margin: auto; padding: 0 28px 64px; }
 .eyebrow { color: var(--pink); text-transform: lowercase; }
 .tiny-number { white-space: nowrap; }
 .template-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.template-filters { display: flex; gap: 6px; margin: 0 0 10px; overflow-x: auto; padding-bottom: 3px; }
+.template-filter { flex: none; min-height: 31px; padding: 6px 9px; border: 1px solid rgba(20,20,20,.22); border-radius: 99px; background: rgba(255,255,255,.78); font-size: 8px; font-weight: 700; }
+.template-filter.active { border-color: var(--ink); background: var(--lilac); box-shadow: 1px 1px 0 var(--pink); }
 .template-choice {
   display: flex;
   min-width: 0;

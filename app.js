@@ -15,7 +15,7 @@
   let pendingSlot = 0, pointerDrag = null, pointers = new Map(), pinchDistance = 0;
   let hydrating = true, saveTimer = 0, saveRevision = 0;
   const BASE_W = 1080;
-  const baseHeight = () => state.ratio === "portrait" ? 1350 : 1080;
+  const baseHeight = () => state.ratio === "portrait" ? 1350 : state.ratio === "landscape" ? 1000 : 1080;
   const DB_NAME = "dump-studio", DB_STORE = "projects", DB_KEY = "current";
 
   function openDatabase() {
@@ -196,7 +196,9 @@
   }
 
   function drawStudio(ctx, width, height, exportMode) {
-    const unitScale = width / (BASE_W * state.count);
+    const templateItem = templateById[state.template];
+    const slideWidth = templateItem && templateItem.slideWidth ? templateItem.slideWidth : BASE_W;
+    const unitScale = width / (slideWidth * state.count);
     ctx.save(); ctx.scale(unitScale, unitScale);
     const logicalH = height / unitScale;
     function photoImage(slot, x, y, w, h, opts, sourceRect) {
@@ -224,7 +226,7 @@
         y + (h - dh) / 2 + (placement.panY || 0) * dh, dw, dh);
     }
     const api = {
-      width: BASE_W * state.count, height: logicalH, count: state.count, background: state.background,
+      width: slideWidth * state.count, height: logicalH, count: state.count, background: state.background,
       headline: state.headline, caption: state.caption, shape: state.shape,
       decorOpacity: state.decorOpacity / 100, decorScale: state.decorScale / 100,
       cutoutColor: state.cutoutColor, cutoutColorMode: state.cutoutColorMode,
@@ -288,7 +290,7 @@
     };
     window.DumpTemplates.draw(ctx, state.template, api);
     if (state.overlay) {
-      ctx.save(); ctx.globalAlpha = 1; ctx.drawImage(state.overlay, 0, 0, BASE_W * state.count, logicalH); ctx.restore();
+      ctx.save(); ctx.globalAlpha = 1; ctx.drawImage(state.overlay, 0, 0, slideWidth * state.count, logicalH); ctx.restore();
     }
     state.textLayers.forEach((layer) => {
       if (layer.visible === false) return;
@@ -302,9 +304,12 @@
     });
     if (state.feedGuides && !exportMode) {
       ctx.save(); ctx.strokeStyle = "rgba(255,30,138,.42)"; ctx.lineWidth = 2; ctx.setLineDash([9, 8]);
-      const guideWidth = Math.min(BASE_W, logicalH * .75), guideHeight = Math.min(logicalH, BASE_W / .75);
-      for (let x = 0; x < BASE_W * state.count; x += BASE_W) {
-        ctx.strokeRect(x + (BASE_W - guideWidth) / 2, (logicalH - guideHeight) / 2, guideWidth, guideHeight);
+      const aspectHeight = state.ratio === "portrait" ? 1350 : state.ratio === "landscape" ? 1000 : 1080;
+      const aspectWidth = slideWidth;
+      const guideHeight = Math.min(logicalH, aspectHeight);
+      const guideWidth = Math.min(aspectWidth, guideHeight * (3 / 4));
+      for (let x = 0; x < slideWidth * state.count; x += slideWidth) {
+        ctx.strokeRect(x + (slideWidth - guideWidth) / 2, (logicalH - guideHeight) / 2, guideWidth, guideHeight);
       }
       ctx.restore();
     }
@@ -313,16 +318,18 @@
   }
 
   function resizeStudioCanvas() {
-    const width = state.count * 800, height = state.ratio === "portrait" ? 1000 : 800;
+    const width = state.count * 800, height = state.ratio === "portrait" ? 1000 : state.ratio === "landscape" ? 500 : 800;
     studioCanvas.width = width; studioCanvas.height = height;
     const slideWidth = state.count === 1 ? studioCanvas.parentElement.clientWidth : Math.min(260, Math.max(155, (window.innerWidth - 80) / 1.5));
     studioCanvas.style.width = `${state.count * slideWidth}px`;
-    studioCanvas.style.height = `${slideWidth * (state.ratio === "portrait" ? 1.25 : 1)}px`;
+    studioCanvas.style.height = `${slideWidth * (state.ratio === "portrait" ? 1.25 : state.ratio === "landscape" ? .625 : 1)}px`;
     drawStudio(studioCanvas.getContext("2d"), width, height, false);
-    $("#canvas-dimensions").textContent = `${state.count} ${state.count === 1 ? "lâmina" : "lâminas"} · ${state.ratio === "portrait" ? "4:5" : "1:1"}`;
+    $("#canvas-dimensions").textContent = `${state.count} ${state.count === 1 ? "lâmina" : "lâminas"} · ${state.ratio === "portrait" ? "4:5" : state.ratio === "landscape" ? "16:10" : "1:1"}`;
   }
 
   function sliceSlots() {
+    const item = templateById[state.template];
+    if (item && item.photos) return Array.from({ length: item.photos }, (_, i) => i);
     const ids = state.template === "stamps" ? 9 : state.template === "clock" ? 17 : state.template === "editorial" ? 7 :
       state.template === "polaroids" ? 4 : state.template === "free" ? state.count :
       state.template === "highlight" ? state.count : state.template === "cutouts" ? 2 :
@@ -350,7 +357,28 @@
 
   function renderTemplates() {
     const host = $("#template-list"); host.innerHTML = "";
-    window.DumpTemplates.templates.forEach((item, index) => {
+    const filters = $("#template-filters");
+    if (!filters.dataset.ready) {
+      const categories = ["todos", ...new Set(window.DumpTemplates.templates.map((item) => item.category).filter(Boolean))];
+      filters.innerHTML = "";
+      categories.forEach((category) => {
+        const button = document.createElement("button");
+        button.type = "button"; button.className = "template-filter"; button.textContent = category;
+        button.dataset.category = category;
+        button.addEventListener("click", () => {
+          filters.querySelectorAll(".template-filter").forEach((filter) => filter.classList.toggle("active", filter === button));
+          renderTemplates();
+        });
+        filters.appendChild(button);
+      });
+      filters.dataset.ready = "true";
+      filters.querySelector(".template-filter").classList.add("active");
+    }
+    const activeCategory = filters.querySelector(".template-filter.active")?.dataset.category || "todos";
+    const visible = window.DumpTemplates.templates.filter((item) => activeCategory === "todos" || item.category === activeCategory);
+    $("#template-count").textContent = `${visible.length} opções`;
+    visible.forEach((item) => {
+      const index = window.DumpTemplates.templates.indexOf(item);
       const button = document.createElement("button"); button.type = "button";
       button.className = `template-choice${state.template === item.id ? " active" : ""}`;
       button.dataset.template = item.id;
@@ -366,9 +394,9 @@
       button.append(preview, info);
       button.addEventListener("click", () => {
         state.template = item.id; state.count = item.count;
-        state.ratio = "portrait";
+        state.ratio = item.ratio || "portrait";
         $("#slide-count").value = String(item.count);
-        $("#aspect-ratio").value = "portrait";
+        $("#aspect-ratio").value = state.ratio;
         $("#current-template-title").textContent = item.name;
         state.headline = item.headline || "meu pequeno caos";
         state.caption = item.caption || "um ano em pedaços";
@@ -426,14 +454,18 @@
     const viewport = selectedViewport();
     const scale = Math.max(viewport.width / image.image.width, viewport.height / image.image.height) * image.zoom;
     const displayedWidth = image.image.width * scale, displayedHeight = image.image.height * scale;
-    const canvasScale = studioCanvas.width / (BASE_W * state.count);
+    const templateItem = templateById[state.template];
+    const slideWidth = templateItem && templateItem.slideWidth ? templateItem.slideWidth : BASE_W;
+    const canvasScale = studioCanvas.width / (slideWidth * state.count);
     dx /= canvasScale; dy /= canvasScale;
     image.panX = Math.max(-.8, Math.min(.8, image.panX + dx / displayedWidth));
     image.panY = Math.max(-.8, Math.min(.8, image.panY + dy / displayedHeight));
     scheduleSave();
   }
   function studioSlotAt(point) {
-    const scale = studioCanvas.width / (BASE_W * state.count);
+    const templateItem = templateById[state.template];
+    const slideWidth = templateItem && templateItem.slideWidth ? templateItem.slideWidth : BASE_W;
+    const scale = studioCanvas.width / (slideWidth * state.count);
     const x = point.x / scale, y = point.y / scale;
     const rects = studioSlotRects();
     let nearest = { index: 0, distance: Infinity };
@@ -462,6 +494,25 @@
     if (state.template === "highlight") return Array.from({length:3},(_,i)=>[i*1080,620,1080,565]);
     if (state.template === "artspace") return [[222,248,382,215],[622,132,280,331],[156,480,185,266],[358,480,388,416],[764,480,156,236],[78,764,263,132],[764,734,204,162],[212,914,292,284],[522,914,368,212]];
     if (state.template === "heart") return [[184,295,126,126],[338,295,126,126],[622,295,282,282],[38,438,126,126],[184,438,280,280],[482,452,122,126],[922,452,122,126],[38,592,126,126],[482,592,122,126],[622,592,282,282],[922,592,122,126],[184,734,126,126],[326,734,278,278],[622,890,124,124],[482,1030,122,126]];
+    const expandedItem = templateById[state.template];
+    if (expandedItem && expandedItem.slotRects) return expandedItem.slotRects;
+    const item = templateById[state.template];
+    if (item && item.photos) {
+      const cols = item.photos > 12 ? Math.min(6, item.photos) : item.photos > 6 ? 4 : item.photos > 2 ? 3 : 2;
+      const rows = Math.ceil(item.photos / cols);
+      const cw = (1080 - 128 - (cols - 1) * 18) / cols;
+      const ch = (baseHeight() - 200 - (rows - 1) * 18) / rows;
+      return Array.from({ length: item.photos }, (_, i) => {
+        const pane = item.count > 1 ? i % item.count : 0;
+        const paneIndex = item.count > 1 ? Math.floor(i / item.count) : i;
+        return [
+          pane * 1080 + 64 + (paneIndex % cols) * (cw + 18),
+          100 + Math.floor(paneIndex / cols) * (ch + 18),
+          cw,
+          ch
+        ];
+      });
+    }
     return Array.from({length:state.count},(_,i)=>[i*BASE_W+58,58,964,baseHeight()-116]);
   }
   function selectedViewport() {
@@ -735,12 +786,15 @@
     window.setTimeout(() => URL.revokeObjectURL(url), 1200);
   }
   async function renderExportCanvas(sliceIndex) {
-    const width = state.count * 1080, height = state.ratio === "portrait" ? 1350 : 1080;
+    const templateItem = templateById[state.template];
+    const slideWidth = templateItem && templateItem.slideWidth ? templateItem.slideWidth : BASE_W;
+    const width = state.count * slideWidth;
+    const height = state.ratio === "portrait" ? 1350 : state.ratio === "landscape" ? 1000 : 1080;
     const full = document.createElement("canvas"); full.width = width; full.height = height;
     drawStudio(full.getContext("2d"), width, height, true);
     if (sliceIndex === undefined) return full;
-    const panel = document.createElement("canvas"); panel.width = 1080; panel.height = height;
-    panel.getContext("2d").drawImage(full, sliceIndex * 1080, 0, 1080, height, 0, 0, 1080, height);
+    const panel = document.createElement("canvas"); panel.width = slideWidth; panel.height = height;
+    panel.getContext("2d").drawImage(full, sliceIndex * slideWidth, 0, slideWidth, height, 0, 0, slideWidth, height);
     return panel;
   }
   async function saveStudioSlices(zipOnly) {
